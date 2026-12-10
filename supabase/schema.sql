@@ -44,7 +44,12 @@ create table shipments (
   delay_reason        text,
   delay_confirmed_at  timestamptz,
   delay_stage         text check (delay_stage in ('ETD', 'ETA')),   -- 어느 일정이 지연됐는지 (해제 제안용)
-  priority            smallint not null default 0 check (priority between 0 and 2),   -- 중요도: 0 없음, 1 중요, 2 긴급
+  priority            smallint not null default 0 check (priority between 0 and 2),
+  container           text check (container in ('20FT', '40FT')),   -- SEA일 때 컨테이너 규격
+  logistics_links     text[] not null default '{}',                   -- 메일 체인(물류)
+  chk_docs_au         boolean not null default false,                 -- 호주서류
+  chk_erp             boolean not null default false,                 -- 전산등록
+  chk_logistics_shared boolean not null default false,                -- 물류공유   -- 중요도: 0 없음, 1 중요, 2 긴급
   inbound_date        date,
   logistics_eta       date,   -- 물류 예상 입고일(일양 스케쥴 대체)
   location            record_location not null default 'active',
@@ -219,7 +224,8 @@ language plpgsql security definer set search_path = public as $$
 declare
   allowed text[] := array['shipment_no', 'origin_country', 'ship_mode', 'shipment_type', 'seasons', 'cartons',
     'pcs', 'content', 'etd', 'eta', 'status', 'exception_id', 'bl_awb_no', 'remark', 'mail_links',
-    'delay_confirmed', 'delay_reason', 'delay_stage', 'inbound_date', 'location', 'priority', 'logistics_eta'];
+    'delay_confirmed', 'delay_reason', 'delay_stage', 'inbound_date', 'location', 'priority', 'logistics_eta',
+    'container', 'logistics_links', 'chk_docs_au', 'chk_erp', 'chk_logistics_shared'];
   cur jsonb; k text; sets text := '';
 begin
   if not is_member() then raise exception 'not a member' using errcode = '42501'; end if;

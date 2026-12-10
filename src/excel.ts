@@ -1,5 +1,5 @@
 // Excel(.xlsx) 내보내기. 화면 컬럼 순서·표시 형식을 따르고, 이력은 넣지 않는다.
-import { COLUMNS, exceptionName } from './columns';
+import { COLUMNS, exceptionName, shipModeLabel } from './columns';
 import { fmtTime } from './Activity';
 import { ko } from './ko';
 import type { ExceptionType, Shipment } from './types';
@@ -19,9 +19,11 @@ function value(key: string, s: Shipment, ex: ExceptionType[]): CellV {
       return parts.filter(Boolean).join(' / ') || null;
     }
     case 'status': { const x = value('exception', s, ex); return x ? `${s.status} / ${x}` : s.status; }
-    case 'ship_mode': case 'shipment_type': return ko(key, s[key]) || null;
+    case 'ship_mode': return shipModeLabel(s) || null;
+    case 'shipment_type': return ko(key, s[key]) || null;
     case 'seasons': return s.seasons.join(', ') || null;
-    case 'mail_links': return s.mail_links.join('\n') || null;
+    case 'mail_links': return [...s.mail_links.map((u) => `선적: ${u}`), ...(s.logistics_links ?? []).map((u) => `물류: ${u}`)].join('\n') || null;
+    case 'chk_docs_au': case 'chk_erp': case 'chk_logistics_shared': return s[key] ? 'O' : null;
     case 'etd': case 'eta': case 'logistics_eta': case 'inbound_date': return toDate(s[key]);
     case 'updated': return `${s.updated_by} · ${fmtTime(s.updated_at)}`;
     default: {

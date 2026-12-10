@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Col } from './columns';
-import { LAST_STICKY, stickyLeft, exceptionName, fmtAgo, fmtDate, fmtInt, isUrl, parseInput, toInput } from './columns';
+import { LAST_STICKY, shipModeLabel, splitShipMode, stickyLeft, exceptionName, fmtAgo, fmtDate, fmtInt, isUrl, parseInput, toInput } from './columns';
 import type { Candidate } from './delay';
 import { etaMissing } from './delay';
 import { ko } from './ko';
@@ -94,7 +94,8 @@ export function Display({ col, s, ex, dupNo, row }: DisplayProps) {
     case 'cartons': return <>{fmtInt(s.cartons)}</>;
     case 'pcs': return <>{fmtInt(s.pcs)}</>;
     case 'seasons': return <>{s.seasons.join(', ')}</>;
-    case 'ship_mode': case 'shipment_type': return <>{ko(col.key, s[col.key])}</>;
+    case 'ship_mode': return <>{shipModeLabel(s)}</>;
+    case 'shipment_type': return <>{ko(col.key, s[col.key])}</>;
     case 'remark': return <span className="pre">{s.remark}</span>;
     case 'updated': return <span className="muted small">{s.updated_by} · {fmtAgo(s.updated_at)}</span>;
     default: {
@@ -109,7 +110,17 @@ export function Cell({ col, s, ex, editing, canEdit, dupNo, onEdit, save, onAddE
   const cls = `${col.right ? 'r' : ''} ${editable ? 'editable' : ''} ${col.sticky ? 'sticky' : ''} ${col.key === LAST_STICKY ? 'sticky-last' : ''}`;
   const style = col.sticky ? { left: stickyLeft(col.key) } : undefined;
 
-  if (col.kind === 'mail') return <td className={cls}><MailCell s={s} canEdit={canEdit} save={save} /></td>;
+  if (col.kind === 'mail') return (
+    <td className={cls}><div className="mail-pair">
+      <MailCell s={s} canEdit={canEdit} save={save} field="mail_links" label="선적" />
+      <MailCell s={s} canEdit={canEdit} save={save} field="logistics_links" label="물류" />
+    </div></td>
+  );
+  if (col.kind === 'check') {
+    const f = col.field as 'chk_docs_au' | 'chk_erp' | 'chk_logistics_shared';
+    return <td className="check-cell"><input type="checkbox" aria-label={col.label} checked={Boolean(s[f])} disabled={!canEdit}
+      onChange={(e) => void save(s.id, { [f]: Boolean(s[f]) }, { [f]: e.target.checked })} /></td>;
+  }
   if (col.kind === 'menu') return <td className="menu-cell">{row.menu && <RowMenu s={s} act={row.act} ex={ex} setExc={row.setExc} setPri={row.setPri} />}</td>;
 
   if (!editing || !editable) {
@@ -135,6 +146,13 @@ function Editor({ col, s, ex, onAddException, onDone, save, act }: EditorProps) 
     if (done.current) return;
     const p = parseInput(col, v);
     if ('error' in p) return setErr(p.error);
+    if (field === 'ship_mode') {   // 'SEA 40FT' → ship_mode + container
+      done.current = true; onDone();
+      const next = splitShipMode(p.value as string | null);
+      if (next.ship_mode !== s.ship_mode || next.container !== (s.container ?? null))
+        await save(s.id, { ship_mode: s.ship_mode, container: s.container ?? null }, next);
+      return;
+    }
     if (field === 'status' && p.value !== expected) {
       // 입고 완료로 바꾸는 건 입고일 확인 창을 거친다
       if (p.value === '입고 완료') { done.current = true; onDone(); act('inbound'); return; }
@@ -193,7 +211,8 @@ function Editor({ col, s, ex, onAddException, onDone, save, act }: EditorProps) 
   return <>{input}{err && <div className="cell-err">{err}</div>}</>;
 }
 
-function MailCell({ s, canEdit, save }: { s: Shipment; canEdit: boolean; save: Save }) {
+function MailCell({ s, canEdit, save, field, label }: { s: Shipment; canEdit: boolean; save: Save; field: 'mail_links' | 'logistics_links'; label: string }) {
+  const links = s[field] ?? [];
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState('');
   const [err, setErr] = useState('');
@@ -207,20 +226,19 @@ function MailCell({ s, canEdit, save }: { s: Shipment; canEdit: boolean; save: S
 
   const add = async () => {
     if (!isUrl(url)) return setErr('http:// 또는 https:// 로 시작하는 주소를 입력하세요');
-    if (await save(s.id, { mail_links: s.mail_links }, { mail_links: [...s.mail_links, url.trim()] })) setUrl('');
+    if (await save(s.id, { [field]: links }, { [field]: [...links, url.trim()] })) setUrl('');
   };
-  const remove = (i: number) => save(s.id, { mail_links: s.mail_links }, { mail_links: s.mail_links.filter((_, j) => j !== i) });
+  const remove = (i: number) => save(s.id, { [field]: links }, { [field]: links.filter((_, j) => j !== i) });
 
   return (
     <div className="mail" ref={box}>
-      {s.mail_links.length || canEdit
-        ? <button className="mini" onClick={() => setOpen(!open)}>{s.mail_links.length ? `메일 체인 · ${s.mail_links.length}` : '+ 추가'}</button>
-        : null}
+      <button className={`mini ${links.length ? '' : 'empty'}`} disabled={!links.length && !canEdit} onClick={() => setOpen(!open)}
+        title={links.length ? `${label} 메일 ${links.length}개` : `${label} 메일 추가`}>{label}{links.length > 1 ? ` ${links.length}` : ''}</button>
       {open && (
         <div className="pop">
-          {s.mail_links.map((u, i) => (
+          {links.map((u, i) => (
             <div key={i} className="pop-row">
-              <a href={u} target="_blank" rel="noreferrer noopener" title={u}>메일 체인 {i + 1}</a>
+              <a href={u} target="_blank" rel="noreferrer noopener" title={u}>{label} {i + 1}</a>
               <span className="muted small clip">{u}</span>
               {canEdit && <button className="ghost" aria-label="삭제" onClick={() => void remove(i)}>✕</button>}
             </div>

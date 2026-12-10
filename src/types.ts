@@ -37,6 +37,11 @@ export interface Shipment {
   created_at: string;
   updated_by: string;
   updated_at: string;
+  container: '20FT' | '40FT' | null;   // SEA일 때만
+  logistics_links: string[];            // 메일 체인(물류)
+  chk_docs_au: boolean;                 // 호주서류
+  chk_erp: boolean;                     // 전산등록
+  chk_logistics_shared: boolean;        // 물류공유
 }
 
 // 화면에서 수정 가능한 필드

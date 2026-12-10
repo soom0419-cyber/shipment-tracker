@@ -400,3 +400,8 @@ table.grid { width: var(--tw, max-content); }
   .app.vol .vl { font-size: clamp(9px, min(calc((100dvh - 290px) / var(--wk, 5) / 8.2), 1.05vw), 17px); line-height: 1.32; }
   .app.vol .vl.est { margin-top: 1px; }
 }
+
+/* 메일 체인 선적·물류 두 버튼, 체크 칸 */
+.mail-pair { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; }
+.mail-pair .mini.empty { color: var(--text-3); border-style: dashed; }
+.grid td.check-cell input { width: 16px; height: 16px; cursor: pointer; accent-color: var(--text); }

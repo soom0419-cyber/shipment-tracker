@@ -1,7 +1,7 @@
 // 신규 입력 행. 입력 내용은 이 브라우저(localStorage)에만 자동 저장되고, 저장을 눌러야 공용 목록에 등록된다.
 import { useEffect, useState } from 'react';
 import type { Col } from './columns';
-import { COLUMNS, LAST_STICKY, stickyLeft, isUrl, parseInput } from './columns';
+import { COLUMNS, LAST_STICKY, stickyLeft, isUrl, parseInput, splitShipMode } from './columns';
 import { ko } from './ko';
 import type { ShipmentInput } from './types';
 
@@ -35,7 +35,7 @@ export function NewRow({ existingNos, restored, onSave, onClose }: Props) {
     const input: Record<string, unknown> = {};
     const e: Record<string, string> = {};
     for (const c of COLUMNS) {
-      if (!c.field) continue;
+      if (!c.field || c.kind === 'check') continue;
       if (c.kind === 'mail') {
         const urls = (d[c.key] ?? '').split(/\s+/).filter(Boolean);
         if (urls.some((u) => !isUrl(u))) e[c.key] = 'http(s):// 주소만 가능';
@@ -45,6 +45,7 @@ export function NewRow({ existingNos, restored, onSave, onClose }: Props) {
       const p = parseInput(c, d[c.key] ?? '');
       if ('error' in p) e[c.key] = p.error; else input[c.field] = p.value;
     }
+    Object.assign(input, splitShipMode((input.ship_mode as string | null) ?? null));
     setErrs(e);
     if (Object.keys(e).length) return;
     setBusy(true);
@@ -88,7 +89,7 @@ export function NewRow({ existingNos, restored, onSave, onClose }: Props) {
 
 function Field({ c, v, set }: { c: Col; v: string; set: (v: string) => void }) {
   const ph: Record<string, string> = { shipment_no: '필수', seasons: 'AW27, R28', mail_links: 'URL (여러 개는 띄어쓰기)' };
-  if (c.kind === 'exception') return null;   // 예외 상태는 등록 후 목록에서 지정
+  if (c.kind === 'exception' || c.kind === 'check') return null;   // 예외 상태는 등록 후 목록에서 지정
   if (c.kind === 'select') {
     return (
       <select value={v} onChange={(e) => set(e.target.value)}>

@@ -12,6 +12,8 @@ const FIELD: Record<string, string> = {
   ...Object.fromEntries(COLUMNS.filter((c) => c.field).map((c) => [c.field!, c.label])),
   exception_id: '예외 상태', delay_confirmed: '지연', delay_reason: '지연 사유', delay_stage: '지연 구분', priority: '중요도',
   inbound_date: '입고일', logistics_eta: '물류 예상 입고일', location: '위치',
+  container: '컨테이너', mail_links: '메일 체인(선적)', logistics_links: '메일 체인(물류)',
+  chk_docs_au: '호주서류', chk_erp: '전산등록', chk_logistics_shared: '물류공유',
 };
 // 알림 대상: 신규 등록, 상태 변경, 지연 확정, 입고 완료
 export const NOTIFY = new Set(['create', 'status_change', 'delay_confirm', 'inbound_complete']);
@@ -26,7 +28,8 @@ export const fmtTime = (iso: string) => {
 function fmtValue(field: string | null, v: string | null) {
   if (v == null || v === '') return '(빈 값)';
   if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return fmtDate(v);
-  if (field === 'mail_links') { try { const n = (JSON.parse(v) as string[]).length; return n ? `링크 ${n}개` : '(빈 값)'; } catch { /* 그대로 */ } }
+  if (field === 'chk_docs_au' || field === 'chk_erp' || field === 'chk_logistics_shared') return v === 'true' ? '체크' : '해제';
+  if (field === 'mail_links' || field === 'logistics_links') { try { const n = (JSON.parse(v) as string[]).length; return n ? `링크 ${n}개` : '(빈 값)'; } catch { /* 그대로 */ } }
   if (v.startsWith('[')) { try { return (JSON.parse(v) as string[]).join(', ') || '(빈 값)'; } catch { /* 그대로 */ } }
   if (field === 'ship_mode' || field === 'shipment_type' || field === 'delay_stage') return ko(field, v);
   if (field === 'priority') return ({ '0': '없음', '1': '중요', '2': '긴급' } as Record<string, string>)[v] ?? v;

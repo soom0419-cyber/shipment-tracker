@@ -1,7 +1,16 @@
 import type { EditableField, ExceptionType, Shipment } from './types';
-import { SHIP_MODES, STATUSES } from './types';
+import { STATUSES } from './types';
 
-export type Kind = 'text' | 'int' | 'date' | 'select' | 'exception' | 'seasons' | 'textarea' | 'mail' | 'menu' | 'readonly';
+// 운송 방식 선택지: SEA는 컨테이너 규격까지 한 번에 고른다 (DB에는 ship_mode + container로 나눠 저장)
+export const SHIP_MODE_OPTS = ['SEA 20FT', 'SEA 40FT', 'SEA', 'AIR', 'DHL'] as const;
+export const shipModeLabel = (s: { ship_mode: string | null; container?: string | null }) =>
+  !s.ship_mode ? '' : s.ship_mode === 'DHL' ? '특송' : s.ship_mode === 'SEA' && s.container ? `SEA ${s.container}` : s.ship_mode;
+export const splitShipMode = (v: string | null) => {
+  const [m, c] = (v ?? '').split(' ');
+  return { ship_mode: m || null, container: m === 'SEA' ? c ?? null : null };
+};
+
+export type Kind = 'text' | 'int' | 'date' | 'select' | 'exception' | 'seasons' | 'textarea' | 'mail' | 'menu' | 'check' | 'readonly';
 
 export interface Col {
   key: string;
@@ -19,20 +28,23 @@ export interface Col {
 export const COLUMNS: Col[] = [
   { key: 'shipment_no', label: '선적 번호', width: 100, kind: 'text', field: 'shipment_no', required: true, sticky: true },
   { key: 'bl_awb_no', label: 'BL·AWB 번호', width: 112, kind: 'text', field: 'bl_awb_no', sticky: true },
-  { key: 'ship_mode', label: '운송 방식', width: 66, kind: 'select', field: 'ship_mode', options: SHIP_MODES, sticky: true },
+  { key: 'ship_mode', label: '운송 방식', width: 66, kind: 'select', field: 'ship_mode', options: SHIP_MODE_OPTS, sticky: true },
   { key: 'origin_country', label: '출발 국가', width: 78, kind: 'text', field: 'origin_country', sticky: true },
   { key: 'status', label: '진행 상태', width: 120, kind: 'select', field: 'status', options: STATUSES, required: true, sticky: true },
-  { key: 'shipment_type', label: '구분', width: 54, kind: 'select', field: 'shipment_type', options: ['Product', 'Sample'] },
-  { key: 'seasons', label: '시즌', width: 80, kind: 'seasons', field: 'seasons' },
+  { key: 'cartons', label: '카톤', width: 58, kind: 'int', field: 'cartons', right: true },
+  { key: 'pcs', label: '수량(PCS)', width: 74, kind: 'int', field: 'pcs', right: true },
   { key: 'etd', label: '출항 예정일', width: 90, kind: 'date', field: 'etd' },
   { key: 'eta', label: '도착 예정일', width: 90, kind: 'date', field: 'eta' },
   { key: 'logistics_eta', label: '물류 예상 입고일', width: 90, kind: 'date', field: 'logistics_eta' },
-  { key: 'cartons', label: '카톤', width: 58, kind: 'int', field: 'cartons', right: true },
-  { key: 'pcs', label: '수량(PCS)', width: 74, kind: 'int', field: 'pcs', right: true },
-  { key: 'mail_links', label: '메일 체인', width: 94, kind: 'mail', field: 'mail_links' },
+  { key: 'shipment_type', label: '구분', width: 54, kind: 'select', field: 'shipment_type', options: ['Product', 'Sample'] },
+  { key: 'seasons', label: '시즌', width: 80, kind: 'seasons', field: 'seasons' },
+  { key: 'mail_links', label: '메일 체인', width: 104, kind: 'mail', field: 'mail_links' },
   { key: 'remark', label: '비고', width: 140, kind: 'textarea', field: 'remark' },
   { key: 'updated', label: '최종 수정', width: 100, kind: 'readonly' },
   { key: 'menu', label: '', width: 32, kind: 'menu' },
+  { key: 'chk_docs_au', label: '호주서류', width: 58, kind: 'check', field: 'chk_docs_au' },
+  { key: 'chk_erp', label: '전산등록', width: 58, kind: 'check', field: 'chk_erp' },
+  { key: 'chk_logistics_shared', label: '물류공유', width: 58, kind: 'check', field: 'chk_logistics_shared' },
 ];
 
 export const LAST_STICKY = 'status';
@@ -75,6 +87,7 @@ export function fmtAgo(iso: string, now = Date.now()) {
 // 셀 값 → 입력창 문자열
 export function toInput(col: Col, s: Partial<Shipment>): string {
   const v = col.field ? s[col.field] : null;
+  if (col.key === 'ship_mode') return shipModeLabel(s as Shipment) === '특송' ? 'DHL' : shipModeLabel(s as Shipment);
   if (v == null) return '';
   if (col.kind === 'seasons') return (v as string[]).join(', ');
   return String(v);
