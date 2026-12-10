@@ -405,3 +405,12 @@ table.grid { width: var(--tw, max-content); }
 .mail-pair { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; }
 .mail-pair .mini.empty { color: var(--text-3); border-style: dashed; }
 .grid td.check-cell input { width: 16px; height: 16px; cursor: pointer; accent-color: var(--text); }
+
+/* 선적·물류 버튼: 링크 유무와 상관없이 같은 크기·높이 */
+.mail-pair { align-items: center; flex-wrap: nowrap; }
+.mail-pair .mail { display: flex; }
+.grid .mail-pair .mini {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 40px; height: 24px; padding: 0 6px; line-height: 1; white-space: nowrap;
+  border-width: 1px; opacity: 1;
+}
