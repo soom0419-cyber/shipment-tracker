@@ -51,6 +51,9 @@ export type ShipmentInput = Partial<Pick<Shipment, EditableField>> & { shipment_
 
 export interface ExceptionType { id: number; name: string; is_default: boolean }
 
+// 관세청(UNI-PASS) 최근 조회 결과
+export interface Customs { shipment_id: string; cscl_status: string | null; arrival: string | null; error: string | null; checked_at: string }
+
 export interface Activity {
   id: number;
   shipment_id: string | null;

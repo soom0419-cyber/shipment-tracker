@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import type { Activity, EditableField, ExceptionType, Shipment, ShipmentInput, UpdateResult } from './types';
+import type { Activity, Customs, EditableField, ExceptionType, Shipment, ShipmentInput, UpdateResult } from './types';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -33,6 +33,12 @@ export async function listExceptionTypes(): Promise<ExceptionType[]> {
   return must(await sb.from('exception_types').select('id,name,is_default').order('id'));
 }
 
+// 관세청 조회 결과 (011 실행 전이면 빈 목록)
+export async function listCustoms(): Promise<Customs[]> {
+  const { data, error } = await sb.from('unipass_sync').select('shipment_id,cscl_status,arrival,error,checked_at');
+  return error ? [] : (data as Customs[]);
+}
+
 // 최신순. beforeId를 주면 그보다 오래된 것만 (더 보기)
 export async function listActivity(limit = 200, beforeId?: number): Promise<Activity[]> {
   let q = sb.from('activity_log').select('id,shipment_id,shipment_no,action,field,old_value,new_value,actor,created_at');
@@ -63,7 +69,7 @@ export async function addExceptionType(name: string, actor: string): Promise<Exc
 // ── 실시간: 어느 테이블이든 바뀌면 콜백 ──
 export function subscribe(onChange: (table: string) => void): () => void {
   const ch = sb.channel('db');
-  for (const table of ['shipments', 'activity_log', 'exception_types']) {
+  for (const table of ['shipments', 'activity_log', 'exception_types', 'unipass_sync']) {
     ch.on('postgres_changes', { event: '*', schema: 'public', table }, () => onChange(table));
   }
   ch.subscribe();

@@ -414,3 +414,7 @@ table.grid { width: var(--tw, max-content); }
   min-width: 40px; height: 24px; padding: 0 6px; line-height: 1; white-space: nowrap;
   border-width: 1px; opacity: 1;
 }
+
+/* 관세청 조회 결과 (진행 상태 칸) */
+.grid .customs { margin-top: 3px; font-size: calc(var(--fs, 13px) - 2px); color: var(--text-2); }
+.grid .customs.err { color: var(--text-3); text-decoration: line-through dotted; }

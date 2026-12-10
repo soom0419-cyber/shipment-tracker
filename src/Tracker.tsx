@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityList, Bell } from './Activity';
-import { addExceptionType, createShipment, listActivity, listExceptionTypes, listShipments, purgeShipment, subscribe, updateShipment } from './api';
+import { addExceptionType, createShipment, listActivity, listCustoms, listExceptionTypes, listShipments, purgeShipment, subscribe, updateShipment } from './api';
 import { Cell, STATUS_TONE, type RowAction, type Save, type Suggestion } from './Cell';
 import { candidateOf, clearSuggested, stageOfStatus, todayKST } from './delay';
 import { DelayDialog, InboundDialog, PurgeDialog } from './Dialogs';
@@ -9,7 +9,7 @@ import { ko } from './ko';
 import { COLUMNS, LAST_STICKY, colVars, colWidth, exceptionName, stickyLeft } from './columns';
 import { NewRow, loadDraft } from './NewRow';
 import { Volume } from './Volume';
-import type { Activity, ExceptionType, Shipment, ShipmentInput } from './types';
+import type { Activity, Customs, ExceptionType, Shipment, ShipmentInput } from './types';
 import { SHIP_MODES, STATUSES } from './types';
 
 type SaveState = { kind: 'idle' | 'saving' | 'saved' } | { kind: 'error'; msg: string; retry?: () => void };
@@ -54,6 +54,7 @@ export function Tracker({ name, onRename }: { name: string; onRename: () => void
   const [moreActs, setMoreActs] = useState(true);
   const [highlight, setHighlight] = useState<string | null>(null);
   const [ex, setEx] = useState<ExceptionType[]>([]);
+  const [customs, setCustoms] = useState<Map<string, Customs>>(new Map());
   const [loadErr, setLoadErr] = useState('');
   const [sort, setSort] = useState({ key: 'etd', asc: true });
   const [f, setF] = useState<Filters>(NO_FILTER);
@@ -90,8 +91,9 @@ export function Tracker({ name, onRename }: { name: string; onRename: () => void
 
   const load = useCallback(async () => {
     try {
-      const [s, e, a] = await Promise.all([listShipments(), listExceptionTypes(), listActivity(200)]);
+      const [s, e, a, cu] = await Promise.all([listShipments(), listExceptionTypes(), listActivity(200), listCustoms()]);
       setRows(s); setEx(e); setLoadErr('');
+      setCustoms(new Map(cu.map((c) => [c.shipment_id, c])));
       // 최신 200건으로 갱신하되, '더 보기'로 불러온 오래된 이력은 유지
       setActs((old) => { const min = a.length ? a[a.length - 1].id : Infinity; return [...a, ...old.filter((x) => x.id < min)]; });
     } catch (x) { setLoadErr((x as Error).message); }
@@ -396,9 +398,9 @@ export function Tracker({ name, onRename }: { name: string; onRename: () => void
               const sg = suggestOf(s);
               const showSg = sg && online && !dismissed.includes(`${s.id}:${sg.to}`) ? sg : null;
               const row = readOnly
-                ? { suggest: null, cand: null, clearSug: false, act: act(s, null), menu: online, setExc: setExc(s), setPri: setPri(s) }
+                ? { suggest: null, cand: null, clearSug: false, act: act(s, null), menu: online, setExc: setExc(s), setPri: setPri(s), customs: customs.get(s.id) }
                 : {
-                  suggest: showSg, cand: online ? candidateOf(s, today) : null, act: act(s, showSg), menu: online, setExc: setExc(s), setPri: setPri(s),
+                  suggest: showSg, cand: online ? candidateOf(s, today) : null, act: act(s, showSg), menu: online, setExc: setExc(s), setPri: setPri(s), customs: customs.get(s.id),
                   clearSug: online && clearSuggested(s) && !dismissed.includes(`${s.id}:clear:${s.delay_confirmed_at}`),
                 };
               const head = grouped && (i === 0 || shown[i - 1].status !== s.status);

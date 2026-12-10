@@ -6,7 +6,7 @@ import { etaMissing } from './delay';
 import { ko } from './ko';
 
 const EXC_COL = { key: 'exception', label: '', width: 0, kind: 'readonly' } as Col;
-import type { ExceptionType, Shipment, Status } from './types';
+import type { Customs, ExceptionType, Shipment, Status } from './types';
 
 export type Save = (id: string, expected: Record<string, unknown>, next: Record<string, unknown>) => Promise<boolean>;
 
@@ -27,6 +27,7 @@ interface Props {
 export type RowAction = 'delay' | 'advance' | 'clear' | 'dismiss-clear' | 'inbound' | 'accept-suggest' | 'dismiss-suggest'
   | 'archive' | 'trash' | 'restore' | 'purge';
 export interface RowCtx {
+  customs?: Customs;
   suggest: Suggestion | null; cand: Candidate | null; clearSug: boolean; act: (a: RowAction) => void; menu: boolean;
   setExc: (v: number | null | 'new') => void;
   setPri: (v: number) => void;
@@ -55,6 +56,12 @@ export function Display({ col, s, ex, dupNo, row }: DisplayProps) {
         <>
           <span className={`badge ${STATUS_TONE[s.status]}`}>{s.status}</span>
           <div className="flags"><Display col={EXC_COL} s={s} ex={ex} dupNo={false} row={row} /></div>
+          {row.customs && (
+            <div className={`customs ${row.customs.error ? 'err' : ''}`}
+              title={`관세청 확인 ${fmtAgo(row.customs.checked_at)}${row.customs.arrival ? ` · 입항 ${fmtDate(row.customs.arrival)}` : ''}${row.customs.error ? ` · ${row.customs.error}` : ''}`}>
+              관세청: {row.customs.cscl_status ?? (row.customs.error ? '조회 안 됨' : '-')}
+            </div>
+          )}
           {suggest && (
             <div className="suggest" onClick={stop} title={suggest.why}>
               <button className="link" onClick={() => act('accept-suggest')}>→ {suggest.to}?</button>
