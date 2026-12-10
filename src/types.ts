@@ -37,7 +37,7 @@ export interface Shipment {
   created_at: string;
   updated_by: string;
   updated_at: string;
-  container: '20FT' | '40FT' | 'LCL' | null;   // SEA일 때만
+  container: '20FT' | '40FT' | 'LCL' | 'DHL' | 'FEDEX' | null;   // SEA 규격 또는 특송 업체
   logistics_links: string[];            // 메일 체인(물류)
   chk_docs_au: boolean;                 // 호주서류
   chk_erp: boolean;                     // 전산등록

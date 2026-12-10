@@ -1,12 +1,20 @@
 import type { EditableField, ExceptionType, Shipment } from './types';
 import { STATUSES } from './types';
 
-// 운송 방식 선택지: SEA는 컨테이너 규격까지 한 번에 고른다 (DB에는 ship_mode + container로 나눠 저장)
-export const SHIP_MODE_OPTS = ['SEA 20FT', 'SEA 40FT', 'SEA LCL', 'SEA', 'AIR', 'DHL'] as const;
-export const shipModeLabel = (s: { ship_mode: string | null; container?: string | null }) =>
-  !s.ship_mode ? '' : s.ship_mode === 'DHL' ? '특송' : s.ship_mode === 'SEA' && s.container ? `SEA ${s.container}` : s.ship_mode;
+// 운송 방식 선택지: SEA는 컨테이너 규격, 특송은 업체까지 한 번에 고른다
+// (DB에는 ship_mode + container로 나눠 저장. 특송은 ship_mode 'DHL', 세부 구분은 container 'DHL'/'FEDEX', 옛 행은 비어 있으면 DHL)
+export const SHIP_MODE_OPTS = ['SEA 20FT', 'SEA 40FT', 'SEA LCL', 'SEA', 'AIR', '특송 DHL', '특송 FEDEX'] as const;
+export const shipModeParts = (s: { ship_mode: string | null; container?: string | null }) =>
+  !s.ship_mode ? null
+  : s.ship_mode === 'DHL' ? { mode: '특송', sub: s.container ?? 'DHL' }
+  : { mode: s.ship_mode, sub: s.ship_mode === 'SEA' ? s.container ?? null : null };
+export const shipModeLabel = (s: { ship_mode: string | null; container?: string | null }) => {
+  const p = shipModeParts(s);
+  return !p ? '' : p.sub ? `${p.mode} ${p.sub}` : p.mode;
+};
 export const splitShipMode = (v: string | null) => {
   const [m, c] = (v ?? '').split(' ');
+  if (m === '특송') return { ship_mode: 'DHL', container: c ?? 'DHL' };
   return { ship_mode: m || null, container: m === 'SEA' ? c ?? null : null };
 };
 
@@ -87,7 +95,7 @@ export function fmtAgo(iso: string, now = Date.now()) {
 // 셀 값 → 입력창 문자열
 export function toInput(col: Col, s: Partial<Shipment>): string {
   const v = col.field ? s[col.field] : null;
-  if (col.key === 'ship_mode') return shipModeLabel(s as Shipment) === '특송' ? 'DHL' : shipModeLabel(s as Shipment);
+  if (col.key === 'ship_mode') return shipModeLabel(s as Shipment);
   if (v == null) return '';
   if (col.kind === 'seasons') return (v as string[]).join(', ');
   return String(v);

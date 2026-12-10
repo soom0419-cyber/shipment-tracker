@@ -45,7 +45,7 @@ create table shipments (
   delay_confirmed_at  timestamptz,
   delay_stage         text check (delay_stage in ('ETD', 'ETA')),   -- 어느 일정이 지연됐는지 (해제 제안용)
   priority            smallint not null default 0 check (priority between 0 and 2),
-  container           text check (container in ('20FT', '40FT', 'LCL')),   -- SEA일 때 컨테이너 규격(LCL은 혼재)
+  container           text check (container in ('20FT', '40FT', 'LCL', 'DHL', 'FEDEX')),   -- SEA 컨테이너 규격(LCL은 혼재) 또는 특송 업체
   logistics_links     text[] not null default '{}',                   -- 메일 체인(물류)
   chk_docs_au         boolean not null default false,                 -- 호주서류
   chk_erp             boolean not null default false,                 -- 전산등록

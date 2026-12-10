@@ -418,3 +418,6 @@ table.grid { width: var(--tw, max-content); }
 /* 관세청 조회 결과 (진행 상태 칸) */
 .grid .customs { margin-top: 3px; font-size: calc(var(--fs, 13px) - 2px); color: var(--text-2); }
 .grid .customs.err { color: var(--text-3); text-decoration: line-through dotted; }
+/* 운송 방식: 구분명 아래에 세부(20FT/40FT/LCL, DHL/FEDEX) 배지 */
+.mode { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1.2; }
+.mode-sub { font-size: 0.78em; padding: 1px 6px; }

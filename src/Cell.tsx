@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Col } from './columns';
-import { LAST_STICKY, shipModeLabel, splitShipMode, stickyLeft, exceptionName, fmtAgo, fmtDate, fmtInt, isUrl, parseInput, toInput } from './columns';
+import { LAST_STICKY, shipModeParts, splitShipMode, stickyLeft, exceptionName, fmtAgo, fmtDate, fmtInt, isUrl, parseInput, toInput } from './columns';
 import type { Candidate } from './delay';
 import { etaMissing } from './delay';
 import { ko } from './ko';
@@ -101,7 +101,7 @@ export function Display({ col, s, ex, dupNo, row }: DisplayProps) {
     case 'cartons': return <>{fmtInt(s.cartons)}</>;
     case 'pcs': return <>{fmtInt(s.pcs)}</>;
     case 'seasons': return <>{s.seasons.join(', ')}</>;
-    case 'ship_mode': return <>{shipModeLabel(s)}</>;
+    case 'ship_mode': { const p = shipModeParts(s); return p ? <span className="mode">{p.mode}{p.sub && <span className="badge outline mode-sub">{p.sub}</span>}</span> : null; }
     case 'shipment_type': return <>{ko(col.key, s[col.key])}</>;
     case 'remark': return <span className="pre">{s.remark}</span>;
     case 'updated': return <span className="muted small">{s.updated_by} · {fmtAgo(s.updated_at)}</span>;
