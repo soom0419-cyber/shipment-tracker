@@ -34,7 +34,7 @@ begin
     select sh.id, sh.bl_awb_no, sh.etd, sh.eta
     from shipments sh left join unipass_sync u on u.shipment_id = sh.id
     where sh.location = 'active' and sh.ship_mode in ('SEA', 'AIR') and sh.status <> '입고 완료'
-      and coalesce(btrim(sh.bl_awb_no), '') <> ''
+      and sh.bl_awb_no ~ '[A-Za-z0-9]'   -- '-' 같은 빈칸 표시는 제외
       and (u.shipment_id is null or u.bl is distinct from sh.bl_awb_no or u.checked_at < now() - interval '3 hours')
     order by u.checked_at nulls first
     limit p_limit
@@ -62,6 +62,9 @@ end $$;
 
 revoke execute on function unipass_fetch(text, int, text) from public, anon, authenticated;
 revoke execute on function unipass_sync_due(int) from public, anon, authenticated;
+
+-- BL이 '-' 처럼 비어 있던 건의 조회 기록 정리
+delete from unipass_sync u using shipments s where s.id = u.shipment_id and s.bl_awb_no !~ '[A-Za-z0-9]';
 
 -- 1분마다 실행 (같은 이름의 예약이 있으면 바꿔 끼움)
 select cron.unschedule(jobid) from cron.job where jobname = 'unipass-sync';

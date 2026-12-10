@@ -59,7 +59,7 @@ export function Display({ col, s, ex, dupNo, row }: DisplayProps) {
           {row.customs && (
             <div className={`customs ${row.customs.error ? 'err' : ''}`}
               title={`관세청 확인 ${fmtAgo(row.customs.checked_at)}${row.customs.arrival ? ` · 입항 ${fmtDate(row.customs.arrival)}` : ''}${row.customs.error ? ` · ${row.customs.error}` : ''}`}>
-              관세청: {row.customs.cscl_status ?? (row.customs.error ? '조회 안 됨' : '-')}
+              관세청: {row.customs.cscl_status ?? (row.customs.error === '조회 결과 없음' ? '아직 정보 없음' : row.customs.error ? '조회 안 됨' : '-')}
             </div>
           )}
           {suggest && (
