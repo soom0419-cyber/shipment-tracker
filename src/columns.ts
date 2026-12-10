@@ -2,7 +2,7 @@ import type { EditableField, ExceptionType, Shipment } from './types';
 import { STATUSES } from './types';
 
 // 운송 방식 선택지: SEA는 컨테이너 규격까지 한 번에 고른다 (DB에는 ship_mode + container로 나눠 저장)
-export const SHIP_MODE_OPTS = ['SEA 20FT', 'SEA 40FT', 'SEA', 'AIR', 'DHL'] as const;
+export const SHIP_MODE_OPTS = ['SEA 20FT', 'SEA 40FT', 'SEA LCL', 'SEA', 'AIR', 'DHL'] as const;
 export const shipModeLabel = (s: { ship_mode: string | null; container?: string | null }) =>
   !s.ship_mode ? '' : s.ship_mode === 'DHL' ? '특송' : s.ship_mode === 'SEA' && s.container ? `SEA ${s.container}` : s.ship_mode;
 export const splitShipMode = (v: string | null) => {
