@@ -403,7 +403,7 @@ table.grid { width: var(--tw, max-content); }
 
 /* 메일 체인 선적·물류 두 버튼, 체크 칸 */
 .mail-pair { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; }
-.mail-pair .mini.empty { color: var(--text-3); border-style: dashed; }
+.mail-pair .mini.no-link { color: var(--text-3); border-style: dashed; }
 .grid td.check-cell input { width: 16px; height: 16px; cursor: pointer; accent-color: var(--text); }
 
 /* 선적·물류 버튼: 링크 유무와 상관없이 같은 크기·높이 */

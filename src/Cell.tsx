@@ -232,7 +232,7 @@ function MailCell({ s, canEdit, save, field, label }: { s: Shipment; canEdit: bo
 
   return (
     <div className="mail" ref={box}>
-      <button className={`mini ${links.length ? '' : 'empty'}`} disabled={!links.length && !canEdit} onClick={() => setOpen(!open)}
+      <button className={`mini ${links.length ? '' : 'no-link'}`} disabled={!links.length && !canEdit} onClick={() => setOpen(!open)}
         title={links.length ? `${label} 메일 ${links.length}개` : `${label} 메일 추가`}>{label}{links.length > 1 ? ` ${links.length}` : ''}</button>
       {open && (
         <div className="pop">
