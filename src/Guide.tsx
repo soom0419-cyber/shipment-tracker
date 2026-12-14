@@ -237,13 +237,16 @@ function Template({ id, onContact }: { id: string; onContact: (cid?: number) => 
   const list = useContacts();
   const found = (t.rcpt ?? []).flatMap((r) => (list ?? []).filter((c) => c.org === r.org && c.role === r.role));
   const all = `제목: ${t.subject}\n\n${t.body}`;
-  const mailto = (c: Contact) => `mailto:${c.email}?subject=${encodeURIComponent(t.subject)}&body=${encodeURIComponent(t.body)}`;
+  const [copied, setCopied] = useState<string | null>(null);
+  const copyMail = (m: string) => { void navigator.clipboard.writeText(m); setCopied(m); setTimeout(() => setCopied(null), 1500); };
   return (
     <div className="g-tplbox">
       <div className="small">
         <span className="muted">받는 사람: </span>
         {found.length ? found.map((c) => (
-          <span key={c.id} className="g-rcpt">{c.org} {c.role} · {c.name} {c.email && <a href={mailto(c)}>{c.email}</a>} <button className="mini" onClick={() => onContact(c.id)}>연락처 보기</button></span>
+          <span key={c.id} className="g-rcpt">{c.org} {c.role} · {c.name}{' '}
+            <button className="link g-mail" title="연락처로 이동" onClick={() => onContact(c.id)}>{c.email ?? '연락처 보기'}</button>
+            {c.email && <button className="mini" onClick={() => copyMail(c.email!)}>{copied === c.email ? '복사됨' : '이메일 복사'}</button>}</span>
         )) : <span className="muted">{t.to}{t.rcpt && list === null && ' (연락처를 불러오지 못했습니다)'} <button className="mini" onClick={() => onContact()}>연락처 보기</button></span>}
         {t.rcptEst && <span className="g-tag est">추정</span>}
         {t.cc && <span className="muted"> · 참조: {t.cc}</span>}
@@ -251,7 +254,6 @@ function Template({ id, onContact }: { id: string; onContact: (cid?: number) => 
       <pre>{all}</pre>
       <div className="g-tplbtns">
         <button className="mini" onClick={() => void navigator.clipboard.writeText(all)}>복사</button>
-        {found.length > 0 && <span className="muted small">메일 주소를 누르면 제목·본문이 채워진 새 메일이 열립니다.</span>}
       </div>
     </div>
   );

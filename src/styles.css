@@ -496,7 +496,7 @@ button.g-k.picked { outline: 2px solid currentColor; }
 .g-tplbox pre { margin: 0; white-space: pre-wrap; font: inherit; font-size: 13px; background: var(--surface); border-radius: 8px; padding: 10px 12px; }
 .g-tplbtns { display: flex; gap: 10px; align-items: center; }
 .g-rcpt { display: inline-block; margin-right: 12px; }
-.g-rcpt a { color: #0c447c; }
+button.g-mail { color: #0c447c; text-decoration: underline; padding: 0; border: 0; background: none; font-size: inherit; }
 .g-tpls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .g-terms, .g-contacts { display: grid; gap: 10px; }
 .g-terms h3, .g-contacts h3 { margin: 10px 0 0; font-size: 14px; }
