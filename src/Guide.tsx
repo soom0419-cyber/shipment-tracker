@@ -53,11 +53,15 @@ export function Guide({ rows }: { rows: Shipment[] }) {
   const cur = sel && vis.has(sel) ? sel : null;
   const goContact = (cid?: number) => {
     setTab('ref');
-    setTimeout(() => {
-      const el = document.getElementById(cid ? `contact-${cid}` : 'g-contacts-top') ?? document.getElementById('g-contacts-top');
-      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      el?.classList.add('flash'); setTimeout(() => el?.classList.remove('flash'), 1600);
-    }, 60);
+    // 탭이 바뀐 직후엔 연락처를 아직 불러오는 중일 수 있어 그 줄이 생길 때까지 잠깐 기다림 (최대 3초)
+    let tries = 0;
+    const go = () => {
+      const el = (cid && document.getElementById(`contact-${cid}`)) || (tries > 30 || !cid ? document.getElementById('g-contacts-top') : null);
+      if (!el) { tries++; setTimeout(go, 100); return; }
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600);
+    };
+    setTimeout(go, 60);
   };
 
   return (
