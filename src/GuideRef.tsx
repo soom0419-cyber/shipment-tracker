@@ -95,7 +95,7 @@ export function ContactsTab() {
           <h3>{o}</h3>
           <table className="g-table"><thead><tr><th>구분</th><th>담당자</th><th>전화번호</th><th>메일주소</th></tr></thead>
             <tbody>{list.filter((c) => c.org === o).map((c) => (
-              <tr key={c.id}><td>{c.role}</td><td>{c.name}</td>
+              <tr key={c.id} id={`contact-${c.id}`}><td>{c.role}</td><td>{c.name}</td>
                 <td>{c.phone && <a href={`tel:${c.phone}`}>{c.phone}</a>}</td>
                 <td>{c.email && <a href={`mailto:${c.email}`}>{c.email}</a>}</td></tr>
             ))}</tbody></table>

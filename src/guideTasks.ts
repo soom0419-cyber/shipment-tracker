@@ -167,16 +167,19 @@ export const STATUS_PHASE: Record<string, number[]> = {
 };
 
 // 메일 템플릿: 엑셀에 없음. 엑셀의 전달 파일·요청 내용을 바탕으로 만든 초안(추정)이며 실제 쓰던 문구로 바꿔야 함.
-export const TEMPLATES: Record<string, { title: string; to: string; cc?: string; subject: string; body: string }> = {
-  hs: { title: 'HS CODE 확인 요청', to: 'SAMC 관세법인 HS 코드문의 담당', subject: '[헬렌] HS CODE 확인 요청 - (시즌/오더명)',
+// rcpt: 받는 사람을 DB 연락처(contacts)의 org·role로 찾음. 메일 주소는 공개 코드에 두지 않음. rcptEst: 엑셀에 담당 구분이 없어 추정한 연결
+export interface Rcpt { org: string; role: string }
+const SAMC = 'SAMC 관세법인', ILYANG = '일양 익스프레스(포워더)';
+export const TEMPLATES: Record<string, { title: string; to: string; cc?: string; subject: string; body: string; rcpt?: Rcpt[]; rcptEst?: boolean }> = {
+  hs: { rcpt: [{ org: SAMC, role: 'HS 코드문의' }], title: 'HS CODE 확인 요청', to: 'SAMC 관세법인 HS 코드문의 담당', subject: '[헬렌] HS CODE 확인 요청 - (시즌/오더명)',
     body: '안녕하세요.\n헬렌 (이름)입니다.\n\n첨부한 엑셀파일의 품목 HS CODE 확인 부탁드립니다.\n엑셀파일에 HS CODE를 기재하여 회신 부탁드립니다.\n\n첨부: 물량정보 엑셀\n\n감사합니다.' },
-  booking: { title: '포워더 부킹 요청', to: '일양 익스프레스 해상 또는 항공 담당', subject: '[헬렌] 운송 부킹 요청 - (출발국/출하 가능일)',
+  booking: { rcpt: [{ org: ILYANG, role: '해상' }, { org: ILYANG, role: '항공' }], title: '포워더 부킹 요청', to: '일양 익스프레스 해상 또는 항공 담당', subject: '[헬렌] 운송 부킹 요청 - (출발국/출하 가능일)',
     body: '안녕하세요.\n헬렌 (이름)입니다.\n\n아래 건 운송 부킹 요청드립니다.\n- 운송 방식: (해상/항공)\n- 출발지 주소 및 출하담당자: \n- 인코텀즈 조건: \n\n첨부: INV, PL\n\n감사합니다.' },
-  co: { title: '원산지증명서(DAFT CO) 확인 요청', to: 'SAMC 관세법인', subject: '[헬렌] 원산지증명서 확인 요청 - (B/L 또는 AWB 번호)',
+  co: { rcpt: [{ org: SAMC, role: '통관담당' }], rcptEst: true, title: '원산지증명서(DAFT CO) 확인 요청', to: 'SAMC 관세법인', subject: '[헬렌] 원산지증명서 확인 요청 - (B/L 또는 AWB 번호)',
     body: '안녕하세요.\n헬렌 (이름)입니다.\n\n첨부한 원산지증명서(DAFT CO)에 오류내역이 있는지 확인 부탁드립니다.\n\n첨부: DAFT CO, B/L(또는 AWB), INV, PL\n\n감사합니다.' },
-  customs: { title: '통관 진행 요청', to: 'SAMC 관세법인 통관담당', cc: '사업지원실', subject: '[헬렌] 수입통관 진행 요청 - (B/L 또는 AWB 번호)',
+  customs: { rcpt: [{ org: SAMC, role: '통관담당' }], title: '통관 진행 요청', to: 'SAMC 관세법인 통관담당', cc: '사업지원실', subject: '[헬렌] 수입통관 진행 요청 - (B/L 또는 AWB 번호)',
     body: '안녕하세요.\n헬렌 (이름)입니다.\n\n아래 건 수입통관 진행 부탁드립니다.\n- B/L(AWB) 번호: \n- 도착 예정일(또는 입항일): \n\n통관 후 관세법인 청구서, 수입신고필증, 납부영수증 전달 부탁드립니다.\n\n감사합니다.' },
-  inbound: { title: '창고입고일 안내', to: '일양 익스프레스(포워더)', subject: '[헬렌] 창고입고일 안내 - (B/L 번호)',
+  inbound: { rcpt: [{ org: ILYANG, role: '해상' }, { org: ILYANG, role: '항공' }], rcptEst: true, title: '창고입고일 안내', to: '일양 익스프레스(포워더)', subject: '[헬렌] 창고입고일 안내 - (B/L 번호)',
     body: '안녕하세요.\n헬렌 (이름)입니다.\n\n아래 건 롯데물류 창고입고일이 조율되어 안내드립니다.\n- B/L 번호: \n- 창고입고일: \n\n물류창고로 이송 부탁드립니다.\n\n감사합니다.' },
   dhl: { title: 'DHL 배송 요청 (메일 답장)', to: 'DHL (통관 정보 제출 요청 메일에 답장)', cc: '사업지원실', subject: 'RE: (DHL 메일 제목 그대로)',
     body: '안녕하세요.\n헬렌 (이름)입니다.\n\n수입신고필증 전달드립니다.\n운송장의 주소로 배송 부탁드립니다.\n\n첨부: 수입신고필증\n\n감사합니다.' },

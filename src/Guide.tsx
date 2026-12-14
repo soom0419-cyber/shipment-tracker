@@ -1,6 +1,7 @@
 // 업무 가이드 (수입 업무 인수인계 대시보드): MASTER WORKFLOW / CONTACT & REFERENCE.
 // 업무 내용은 guideTasks.ts(수입 인계서 엑셀 기준), 용어·연락처는 GuideRef.tsx. 업무 카드를 누르면 오른쪽에 상세 패널.
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { listContacts, type Contact } from './api';
 import { ContactsTab, TermsTab } from './GuideRef';
 import { KIND, LANES, MODE_LABEL, PHASES, STATUS_PHASE, TASKS, TEMPLATES, type Kind, type LaneId, type Mode, type Task } from './guideTasks';
 import { STATUS_TONE } from './Cell';
@@ -50,6 +51,14 @@ export function Guide({ rows }: { rows: Shipment[] }) {
   const nDone = work.filter((t) => done[t.id]).length;
   const open = (id: string) => { setSel(id); setTab('wf'); };
   const cur = sel && vis.has(sel) ? sel : null;
+  const goContact = (cid?: number) => {
+    setTab('ref');
+    setTimeout(() => {
+      const el = document.getElementById(cid ? `contact-${cid}` : 'g-contacts-top') ?? document.getElementById('g-contacts-top');
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el?.classList.add('flash'); setTimeout(() => el?.classList.remove('flash'), 1600);
+    }, 60);
+  };
 
   return (
     <section className="guide">
@@ -76,10 +85,10 @@ export function Guide({ rows }: { rows: Shipment[] }) {
       {tab === 'wf' && (
         <div className={`g-wf-wrap ${cur ? 'has-detail' : ''}`}>
           <Workflow mode={mode} vis={vis} hit={hit} done={done} rows={rows} sel={cur} onOpen={(id) => setSel(id === cur ? null : id)} />
-          {cur && <Detail mode={mode} vis={vis} t={vis.get(cur)!} setSel={setSel} pre={pre} done={done} toggle={toggle} />}
+          {cur && <Detail mode={mode} vis={vis} t={vis.get(cur)!} setSel={setSel} pre={pre} done={done} toggle={toggle} onContact={goContact} />}
         </div>
       )}
-      {tab === 'ref' && <Reference mode={mode} vis={vis} onOpen={open} />}
+      {tab === 'ref' && <Reference mode={mode} vis={vis} onOpen={open} onContact={goContact} />}
     </section>
   );
 }
@@ -164,7 +173,7 @@ const Val = ({ t, k, v }: { t: Task; k: keyof Task; v?: string | string[] }) => 
   return Array.isArray(v) ? <>{est}<ul className="g-sub">{v.map((x) => <li key={x}>{x}</li>)}</ul></> : <>{v} {est}</>;
 };
 
-function Detail({ mode, vis, t, setSel, pre, done, toggle }: { mode: Mode; vis: Map<string, Task>; t: Task; setSel: (id: string | null) => void; pre: Map<string, string[]>; done: Record<string, boolean>; toggle: (id: string) => void }) {
+function Detail({ mode, vis, t, setSel, pre, done, toggle, onContact }: { mode: Mode; vis: Map<string, Task>; t: Task; setSel: (id: string | null) => void; pre: Map<string, string[]>; done: Record<string, boolean>; toggle: (id: string) => void; onContact: (cid?: number) => void }) {
   const link = (ids: string[]) => (ids.length ? <span className="g-links">{ids.map((id) => <a key={id} onClick={() => setSel(id)}><span className="g-id">{id}</span> {vis.get(id)!.title}</a>)}</span> : <span className="muted">없음</span>);
   const tpl = t.template ? TEMPLATES[t.template] : undefined;
   const rows: [string, React.ReactNode][] = [
@@ -204,21 +213,42 @@ function Detail({ mode, vis, t, setSel, pre, done, toggle }: { mode: Mode; vis: 
       {tpl && (
         <details className="g-tpl" open>
           <summary>관련 이메일 템플릿: {tpl.title} <span className="g-tag est">초안·추정</span></summary>
-          <Template id={t.template!} />
+          <Template id={t.template!} onContact={onContact} />
         </details>
       )}
     </article>
   );
 }
 
-function Template({ id }: { id: string }) {
+// 연락처는 화면에서 한 번만 불러와 템플릿끼리 같이 씀 (팀원만 읽기 가능, 실패하면 null)
+let contactsP: Promise<Contact[] | null> | null = null;
+function useContacts() {
+  const [list, setList] = useState<Contact[] | null | undefined>(undefined);
+  useEffect(() => { void (contactsP ??= listContacts()).then(setList); }, []);
+  return list;
+}
+
+function Template({ id, onContact }: { id: string; onContact: (cid?: number) => void }) {
   const t = TEMPLATES[id];
+  const list = useContacts();
+  const found = (t.rcpt ?? []).flatMap((r) => (list ?? []).filter((c) => c.org === r.org && c.role === r.role));
   const all = `제목: ${t.subject}\n\n${t.body}`;
+  const mailto = (c: Contact) => `mailto:${c.email}?subject=${encodeURIComponent(t.subject)}&body=${encodeURIComponent(t.body)}`;
   return (
     <div className="g-tplbox">
-      <div className="muted small">받는 사람: {t.to}{t.cc && ` · 참조: ${t.cc}`}</div>
+      <div className="small">
+        <span className="muted">받는 사람: </span>
+        {found.length ? found.map((c) => (
+          <span key={c.id} className="g-rcpt">{c.org} {c.role} · {c.name} {c.email && <a href={mailto(c)}>{c.email}</a>} <button className="mini" onClick={() => onContact(c.id)}>연락처 보기</button></span>
+        )) : <span className="muted">{t.to}{t.rcpt && list === null && ' (연락처를 불러오지 못했습니다)'} <button className="mini" onClick={() => onContact()}>연락처 보기</button></span>}
+        {t.rcptEst && <span className="g-tag est">추정</span>}
+        {t.cc && <span className="muted"> · 참조: {t.cc}</span>}
+      </div>
       <pre>{all}</pre>
-      <button className="mini" onClick={() => void navigator.clipboard.writeText(all)}>복사</button>
+      <div className="g-tplbtns">
+        <button className="mini" onClick={() => void navigator.clipboard.writeText(all)}>복사</button>
+        {found.length > 0 && <span className="muted small">메일 주소를 누르면 제목·본문이 채워진 새 메일이 열립니다.</span>}
+      </div>
     </div>
   );
 }
@@ -232,14 +262,14 @@ const SCOPE: { lane: LaneId; scope: string; est?: boolean }[] = [
   { lane: 'acct', scope: '관부가세·관세법인·포워더·DHL 운송료 지급전표. 최종 선적서류 취합(메일 참조 요청)' },
 ];
 
-function Reference({ mode, vis, onOpen }: { mode: Mode; vis: Map<string, Task>; onOpen: (id: string) => void }) {
+function Reference({ mode, vis, onOpen, onContact }: { mode: Mode; vis: Map<string, Task>; onOpen: (id: string) => void; onContact: (cid?: number) => void }) {
   const files = new Map<string, string[]>();
   for (const t of vis.values()) for (const f of t.files ?? []) files.set(f, [...(files.get(f) ?? []), t.id]);
   return (
     <div className="g-ref">
       <h3>담당 주체별 업무 범위</h3>
       <table className="g-table"><tbody>{SCOPE.map((s) => <tr key={s.lane}><th>{laneName(s.lane, mode)}</th><td>{s.scope}</td></tr>)}</tbody></table>
-      <h3>담당자 연락처 <span className="muted small">(팀원만 볼 수 있음)</span></h3>
+      <h3 id="g-contacts-top">담당자 연락처 <span className="muted small">(팀원만 볼 수 있음)</span></h3>
       <ContactsTab />
       <h3>업무별 참고 파일</h3>
       <table className="g-table"><thead><tr><th>파일</th><th>쓰는 업무</th><th>저장 경로</th></tr></thead>
@@ -248,7 +278,7 @@ function Reference({ mode, vis, onOpen }: { mode: Mode; vis: Map<string, Task>; 
         ))}</tbody></table>
       <h3>자주 쓰는 이메일 템플릿 <span className="g-tag est">초안·추정</span></h3>
       <p className="muted small">엑셀에는 메일 문구가 없습니다. 엑셀의 전달 파일·요청 내용으로 만든 초안이므로 실제 쓰던 문구로 바꿔 주세요.</p>
-      <div className="g-tpls">{Object.entries(TEMPLATES).map(([id, t]) => <section key={id} className="g-stage"><b>{t.title}</b><Template id={id} /></section>)}</div>
+      <div className="g-tpls">{Object.entries(TEMPLATES).map(([id, t]) => <section key={id} className="g-stage"><b>{t.title}</b><Template id={id} onContact={onContact} /></section>)}</div>
       <h3>용어 정리 · 인코텀즈 · 업무 사이트</h3>
       <TermsTab />
     </div>

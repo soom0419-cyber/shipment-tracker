@@ -494,7 +494,9 @@ button.g-k.picked { outline: 2px solid currentColor; }
 .g-tpl summary { cursor: pointer; font-weight: 600; font-size: 14px; }
 .g-tplbox { display: grid; gap: 6px; margin-top: 6px; }
 .g-tplbox pre { margin: 0; white-space: pre-wrap; font: inherit; font-size: 13px; background: var(--surface); border-radius: 8px; padding: 10px 12px; }
-.g-tplbox button { justify-self: start; }
+.g-tplbtns { display: flex; gap: 10px; align-items: center; }
+.g-rcpt { display: inline-block; margin-right: 12px; }
+.g-rcpt a { color: #0c447c; }
 .g-tpls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .g-terms, .g-contacts { display: grid; gap: 10px; }
 .g-terms h3, .g-contacts h3 { margin: 10px 0 0; font-size: 14px; }
@@ -518,3 +520,4 @@ button.g-k.picked { outline: 2px solid currentColor; }
 
 .g-ref { display: grid; gap: 12px; }
 .g-ref h3 { margin: 8px 0 0; font-size: 15px; }
+.g-contacts tr.flash td, h3.flash { background: #fff4dc; transition: background .3s; }
