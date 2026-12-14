@@ -89,3 +89,10 @@ export async function getVolume(): Promise<VolumeDoc | null> {
   const r = must(await sb.from('volume_schedule').select('doc').eq('id', 1).maybeSingle()) as { doc: VolumeDoc } | null;
   return r?.doc ?? null;
 }
+
+// ── 업무 가이드 > 연락처 (013 실행 전이면 null → 화면에서 안내) ──
+export interface Contact { id: number; org: string; role: string; name: string; phone: string | null; email: string | null }
+export async function listContacts(): Promise<Contact[] | null> {
+  const { data, error } = await sb.from('contacts').select('id,org,role,name,phone,email').order('sort');
+  return error ? null : (data as Contact[]);
+}

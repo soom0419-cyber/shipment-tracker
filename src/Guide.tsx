@@ -1,0 +1,256 @@
+// 업무 가이드 (수입 업무 인수인계 대시보드): MASTER WORKFLOW / CONTACT & REFERENCE.
+// 업무 내용은 guideTasks.ts(수입 인계서 엑셀 기준), 용어·연락처는 GuideRef.tsx. 업무 카드를 누르면 오른쪽에 상세 패널.
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ContactsTab, TermsTab } from './GuideRef';
+import { KIND, LANES, MODE_LABEL, PHASES, STATUS_PHASE, TASKS, TEMPLATES, type Kind, type LaneId, type Mode, type Task } from './guideTasks';
+import { STATUS_TONE } from './Cell';
+import { STATUSES, type Shipment } from './types';
+
+const TABS = { wf: 'MASTER WORKFLOW', ref: 'CONTACT & REFERENCE' } as const;
+type Tab = keyof typeof TABS;
+const NEED = '확인 필요';
+const laneName = (id: LaneId, m: Mode) => LANES.find((l) => l.id === id)!.label(m);
+const isDec = (t: Task) => !!t.branches;
+const inMode = (m: Mode, t: Task) => !t.modes || t.modes.includes(m);
+const shipInMode = (m: Mode, s: Shipment) => (m === 'dhl' ? s.ship_mode === 'DHL' : s.ship_mode !== 'DHL');
+const text = (t: Task) => [t.id, t.title, t.owner, t.target, t.collab, t.mail, ...(t.steps ?? []), ...(t.star ?? []), ...(t.files ?? []), ...(t.checks ?? [])].join(' ').toLowerCase();
+
+// 화살표 대상: next 는 보이는 것 전부, 분기는 각 가지에서 보이는 첫 업무
+function targets(t: Task, vis: Map<string, Task>): string[] {
+  const nx = (t.next ?? []).filter((id) => vis.has(id));
+  const br = (t.branches ?? []).map((b) => b.to.find((id) => vis.has(id))).filter(Boolean) as string[];
+  return [...new Set([...nx, ...br])];
+}
+
+function useChecks(mode: Mode) {
+  const key = `guide-done-${mode}`;
+  const [done, setDone] = useState<Record<string, boolean>>({});
+  useLayoutEffect(() => { setDone(JSON.parse(localStorage.getItem(key) ?? '{}')); }, [key]);
+  const toggle = (id: string) => { const n = { ...done, [id]: !done[id] }; setDone(n); localStorage.setItem(key, JSON.stringify(n)); };
+  const reset = () => { if (confirm('완료 체크를 모두 지울까요? (이 브라우저에만 저장된 체크입니다)')) { setDone({}); localStorage.removeItem(key); } };
+  return { done, toggle, reset };
+}
+
+export function Guide({ rows }: { rows: Shipment[] }) {
+  const [tab, setTab] = useState<Tab>('wf');
+  const [mode, setMode] = useState<Mode>('fwd');
+  const [q, setQ] = useState('');
+  const [kinds, setKinds] = useState<Kind[]>([]);
+  const [sel, setSel] = useState<string | null>(null);
+  const { done, toggle, reset } = useChecks(mode);
+
+  const vis = useMemo(() => new Map(TASKS.filter((t) => inMode(mode, t)).map((t) => [t.id, t])), [mode]);
+  const pre = useMemo(() => {
+    const m = new Map<string, string[]>();
+    for (const t of vis.values()) for (const to of targets(t, vis)) m.set(to, [...(m.get(to) ?? []), t.id]);
+    return m;
+  }, [vis]);
+  const hit = (t: Task) => (!q || text(t).includes(q.toLowerCase())) && (!kinds.length || (!!t.kind && kinds.includes(t.kind)));
+  const work = [...vis.values()].filter((t) => !isDec(t));
+  const nDone = work.filter((t) => done[t.id]).length;
+  const open = (id: string) => { setSel(id); setTab('wf'); };
+  const cur = sel && vis.has(sel) ? sel : null;
+
+  return (
+    <section className="guide">
+      <div className="g-top">
+        <input className="search" placeholder="업무·파일·담당 검색 (예: CO, 필증, 포워더)" value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="g-mode">{(Object.keys(MODE_LABEL) as Mode[]).map((m) => <button key={m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>{MODE_LABEL[m]}</button>)}</div>
+        <div className="g-prog" title="완료 체크는 이 브라우저에만 저장됩니다">
+          <span>진행률 {nDone}/{work.length}</span><i><b style={{ width: `${work.length ? (nDone / work.length) * 100 : 0}%` }} /></i>
+          <button className="mini" onClick={reset}>초기화</button>
+        </div>
+      </div>
+      <div className="g-kinds">
+        {(Object.keys(KIND) as Kind[]).map((k) => (
+          <button key={k} className={`g-k k-${k} ${kinds.includes(k) ? 'picked' : ''}`}
+            onClick={() => setKinds(kinds.includes(k) ? kinds.filter((x) => x !== k) : [...kinds, k])}>{KIND[k]}</button>
+        ))}
+        <span className="g-k k-dec">◇ 의사결정</span>
+        {kinds.length > 0 && <button className="link small" onClick={() => setKinds([])}>필터 해제</button>}
+        <span className="grow" />
+        <span className="g-legend-note"><span className="g-tag est">추정</span> 엑셀에서 추론한 내용 · <span className="g-tag need">{NEED}</span> 엑셀에 없는 내용</span>
+      </div>
+      <nav className="g-tabs">{(Object.keys(TABS) as Tab[]).map((t, i) => <a key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{'①②'[i]} {TABS[t]}</a>)}</nav>
+
+      {tab === 'wf' && (
+        <div className={`g-wf-wrap ${cur ? 'has-detail' : ''}`}>
+          <Workflow mode={mode} vis={vis} hit={hit} done={done} rows={rows} sel={cur} onOpen={(id) => setSel(id === cur ? null : id)} />
+          {cur && <Detail mode={mode} vis={vis} t={vis.get(cur)!} setSel={setSel} pre={pre} done={done} toggle={toggle} />}
+        </div>
+      )}
+      {tab === 'ref' && <Reference mode={mode} vis={vis} onOpen={open} />}
+    </section>
+  );
+}
+
+// ── ① MASTER WORKFLOW: 세로 = 단계(시간, 위→아래), 가로 = 담당 열. 화살표는 카드 위치를 재서 SVG로 그림 ──
+function Workflow({ mode, vis, hit, done, rows, sel, onOpen }: { mode: Mode; vis: Map<string, Task>; hit: (t: Task) => boolean; done: Record<string, boolean>; rows: Shipment[]; sel: string | null; onOpen: (id: string) => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [paths, setPaths] = useState<{ d: string; hand: boolean }[]>([]);
+  useLayoutEffect(() => {
+    const el = box.current; if (!el) return;
+    const draw = () => {
+      const o = el.getBoundingClientRect();
+      const r = (id: string) => el.querySelector(`[data-id="${id}"]`)?.getBoundingClientRect();
+      const out: { d: string; hand: boolean }[] = [];
+      for (const t of vis.values()) {
+        const a = r(t.id); if (!a) continue;
+        for (const id of targets(t, vis)) {
+          const b = r(id); if (!b) continue;
+          const hand = t.lane !== vis.get(id)!.lane;
+          if (b.top > a.bottom - 4) {   // 아래로: 아래 가운데 → 위 가운데
+            const x1 = a.left + a.width / 2 - o.left, y1 = a.bottom - o.top, x2 = b.left + b.width / 2 - o.left, y2 = b.top - o.top - 3, my = (y1 + y2) / 2;
+            out.push({ d: `M${x1},${y1} C${x1},${my} ${x2},${my} ${x2},${y2}`, hand });
+          } else {                      // 같은 높이: 옆으로
+            const right = b.left > a.left;
+            const x1 = (right ? a.right : a.left) - o.left, y1 = a.top + a.height / 2 - o.top;
+            const x2 = (right ? b.left - 3 : b.right + 3) - o.left, y2 = b.top + b.height / 2 - o.top, mx = (x1 + x2) / 2;
+            out.push({ d: `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`, hand });
+          }
+        }
+      }
+      setPaths(out);
+    };
+    draw();
+    const ro = new ResizeObserver(draw); ro.observe(el);
+    return () => ro.disconnect();
+  }, [vis]);
+
+  const count = (st: string) => rows.filter((s) => s.status === st && shipInMode(mode, s)).length;
+  return (
+    <div className="g-wf-page">
+      <div className="g-now">
+        <span className="muted small">선적 관리 현황 ({MODE_LABEL[mode]})</span>
+        {STATUSES.map((st) => <span key={st} className={`badge ${STATUS_TONE[st]}`} title={`업무 단계: ${STATUS_PHASE[st].map((p) => PHASES[p]).join(', ')}`}>{st} {count(st)}</span>)}
+      </div>
+      <div className="g-wf-scroll">
+        <div className="g-wf" ref={box}>
+          <svg className="g-arrows" aria-hidden="true">
+            <defs><marker id="g-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" strokeWidth="1.6" /></marker></defs>
+            {paths.map((p, i) => <path key={i} d={p.d} className={p.hand ? 'hand' : ''} markerEnd="url(#g-arr)" />)}
+          </svg>
+          <div className="g-corner">단계 \ 담당</div>
+          {LANES.map((l) => <div key={l.id} className={`g-ln lane-${l.id}`}>{l.label(mode)}</div>)}
+          {PHASES.map((p, pi) => (
+            <div key={p} className="g-row">
+              <div className="g-ph">{pi + 1}. {p}</div>
+              {LANES.map((l) => (
+                <div key={l.id} className="g-cell">
+                  {[...vis.values()].filter((t) => t.lane === l.id && t.phase === pi).map((t) => (
+                    <button key={t.id} data-id={t.id} onClick={() => onOpen(t.id)}
+                      className={`g-card ${isDec(t) ? 'dec' : `k-${t.kind}`} ${hit(t) ? '' : 'dim'} ${done[t.id] ? 'done' : ''} ${sel === t.id ? 'sel' : ''}`}>
+                      <span className="g-id">{t.id}{done[t.id] && ' ✓'}</span>
+                      <b>{isDec(t) ? '◇ ' : ''}{t.title}</b>
+                      {t.branches && <span className="g-br">{t.branches.map((b) => <em key={b.label}>{b.label.split(':')[0]}</em>)}</span>}
+                      {t.par && <span className="g-par">∥ {t.par}</span>}
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+      <p className="muted small">시간은 위에서 아래로 흐릅니다. 화살표: 회색 = 같은 담당 안에서 이어지는 업무, <b className="hand-c">주황 = 담당이 바뀌는 업무 이관 지점</b>. 카드를 누르면 오른쪽에 상세 내용이 열립니다.</p>
+    </div>
+  );
+}
+
+// ── 업무 상세 패널 ──
+const Val = ({ t, k, v }: { t: Task; k: keyof Task; v?: string | string[] }) => {
+  const est = t.est?.includes(k) && <span className="g-tag est">추정</span>;
+  if (v == null || (Array.isArray(v) && !v.length)) return <span className="g-tag need">{NEED}</span>;
+  return Array.isArray(v) ? <>{est}<ul className="g-sub">{v.map((x) => <li key={x}>{x}</li>)}</ul></> : <>{v} {est}</>;
+};
+
+function Detail({ mode, vis, t, setSel, pre, done, toggle }: { mode: Mode; vis: Map<string, Task>; t: Task; setSel: (id: string | null) => void; pre: Map<string, string[]>; done: Record<string, boolean>; toggle: (id: string) => void }) {
+  const link = (ids: string[]) => (ids.length ? <span className="g-links">{ids.map((id) => <a key={id} onClick={() => setSel(id)}><span className="g-id">{id}</span> {vis.get(id)!.title}</a>)}</span> : <span className="muted">없음</span>);
+  const tpl = t.template ? TEMPLATES[t.template] : undefined;
+  const rows: [string, React.ReactNode][] = [
+    ['업무 목적', <Val t={t} k="purpose" v={t.purpose} />],
+    ['시작 조건 (Trigger)', pre.get(t.id)?.length && !t.trigger ? <>선행 업무 완료 <span className="g-tag est">추정</span></> : <Val t={t} k="trigger" v={t.trigger} />],
+    ['진행 시점', <>{t.phase + 1}단계 · {PHASES[t.phase]}{t.par && <> · ∥ {t.par}</>}</>],
+    ['선행 업무', link(pre.get(t.id) ?? [])],
+    ['후속 업무', t.branches ? <div>{t.branches.map((b) => <div key={b.label}>{b.label} → {link(b.to.filter((id) => vis.has(id)).slice(0, 1))}</div>)}</div> : link(t.next?.filter((id) => vis.has(id)) ?? [])],
+    ['세부 실행 절차', t.steps ? <ol className="g-sub">{t.steps.map((s) => <li key={s}>{s}</li>)}</ol> : <Val t={t} k="steps" />],
+    ['★ 주의', t.star ? <div className="g-star">{t.star.map((s) => <div key={s}>★ {s}</div>)}</div> : <span className="muted">없음</span>],
+    ['담당자', <Val t={t} k="owner" v={t.owner} />],
+    ['요청 대상', <Val t={t} k="target" v={t.target} />],
+    ['협업 부서', <Val t={t} k="collab" v={t.collab} />],
+    ['준비 자료·참고 파일', t.files ? <div className="g-files">{t.files.map((f) => <span key={f}>📎 {f}</span>)}</div> : <Val t={t} k="files" />],
+    ['이메일 커뮤니케이션 대상', <Val t={t} k="mail" v={t.mail} />],
+    ['검수 체크리스트', <Val t={t} k="checks" v={t.checks} />],
+    ['결과물', <Val t={t} k="output" v={t.output} />],
+    ['저장 위치', <Val t={t} k="store" v={t.store} />],
+    ['완료 기준', <Val t={t} k="done" v={t.done} />],
+    ['예외 상황·대응', <Val t={t} k="issue" v={t.issue} />],
+  ];
+  return (
+    <article className="g-detail">
+      <header>
+        <span className="g-id">{t.id}</span>
+        <h2>{isDec(t) ? '◇ ' : ''}{t.title}</h2>
+        <span className="grow" />
+        <button className="mini" onClick={() => setSel(null)} aria-label="닫기">✕</button>
+      </header>
+      <div className="g-dmeta">
+        {t.kind && <span className={`g-k k-${t.kind}`}>{KIND[t.kind]}</span>}
+        <span className="muted small">담당 열: {laneName(t.lane, mode)}</span>
+        <span className="grow" />
+        {!isDec(t) && <label className="g-donechk"><input type="checkbox" checked={!!done[t.id]} onChange={() => toggle(t.id)} /> 완료</label>}
+      </div>
+      <table className="g-table g-mtable"><tbody>{rows.map(([label, v]) => <tr key={label}><th>{label}</th><td>{v}</td></tr>)}</tbody></table>
+      {tpl && (
+        <details className="g-tpl" open>
+          <summary>관련 이메일 템플릿: {tpl.title} <span className="g-tag est">초안·추정</span></summary>
+          <Template id={t.template!} />
+        </details>
+      )}
+    </article>
+  );
+}
+
+function Template({ id }: { id: string }) {
+  const t = TEMPLATES[id];
+  const all = `제목: ${t.subject}\n\n${t.body}`;
+  return (
+    <div className="g-tplbox">
+      <div className="muted small">받는 사람: {t.to}{t.cc && ` · 참조: ${t.cc}`}</div>
+      <pre>{all}</pre>
+      <button className="mini" onClick={() => void navigator.clipboard.writeText(all)}>복사</button>
+    </div>
+  );
+}
+
+// ── ② CONTACT & REFERENCE ──
+const SCOPE: { lane: LaneId; scope: string; est?: boolean }[] = [
+  { lane: 'hq', scope: '시즌오더 물량 소통·오더마감, 생산스케줄·출하 가능일, 출발지 정보·INV/PL, DAFT CO·원본 CO 발행. 본사 담당자별 담당 업무는 ' + NEED },
+  { lane: 'samc', scope: '통관담당: 수입통관신고 / HS 코드문의: HS CODE 회신 / 원산지증명서 오류 확인' },
+  { lane: 'fwd', scope: '일양: 해상·항공 부킹, B/L·최종 스케줄, 물류창고 이송, 포워더 청구서 / DHL: 통관정보 제출 요청 메일, 배송' },
+  { lane: 'lotte', scope: '창고입고일 조율, 최종 배차시간·배차차량번호·기사님 연락처. 재고양수도 진행(SJ그룹 → SJ키즈)' },
+  { lane: 'acct', scope: '관부가세·관세법인·포워더·DHL 운송료 지급전표. 최종 선적서류 취합(메일 참조 요청)' },
+];
+
+function Reference({ mode, vis, onOpen }: { mode: Mode; vis: Map<string, Task>; onOpen: (id: string) => void }) {
+  const files = new Map<string, string[]>();
+  for (const t of vis.values()) for (const f of t.files ?? []) files.set(f, [...(files.get(f) ?? []), t.id]);
+  return (
+    <div className="g-ref">
+      <h3>담당 주체별 업무 범위</h3>
+      <table className="g-table"><tbody>{SCOPE.map((s) => <tr key={s.lane}><th>{laneName(s.lane, mode)}</th><td>{s.scope}</td></tr>)}</tbody></table>
+      <h3>담당자 연락처 <span className="muted small">(팀원만 볼 수 있음)</span></h3>
+      <ContactsTab />
+      <h3>업무별 참고 파일</h3>
+      <table className="g-table"><thead><tr><th>파일</th><th>쓰는 업무</th><th>저장 경로</th></tr></thead>
+        <tbody>{[...files].map(([f, ids]) => (
+          <tr key={f}><td>📎 {f}</td><td className="g-links">{ids.map((id) => <a key={id} onClick={() => onOpen(id)}>{id}</a>)}</td><td><span className="g-tag need">{NEED}</span></td></tr>
+        ))}</tbody></table>
+      <h3>자주 쓰는 이메일 템플릿 <span className="g-tag est">초안·추정</span></h3>
+      <p className="muted small">엑셀에는 메일 문구가 없습니다. 엑셀의 전달 파일·요청 내용으로 만든 초안이므로 실제 쓰던 문구로 바꿔 주세요.</p>
+      <div className="g-tpls">{Object.entries(TEMPLATES).map(([id, t]) => <section key={id} className="g-stage"><b>{t.title}</b><Template id={id} /></section>)}</div>
+      <h3>용어 정리 · 인코텀즈 · 업무 사이트</h3>
+      <TermsTab />
+    </div>
+  );
+}

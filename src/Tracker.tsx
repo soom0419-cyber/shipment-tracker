@@ -9,6 +9,7 @@ import { ko } from './ko';
 import { COLUMNS, LAST_STICKY, colVars, colWidth, exceptionName, stickyLeft } from './columns';
 import { NewRow, loadDraft } from './NewRow';
 import { Volume } from './Volume';
+import { Guide } from './Guide';
 import type { Activity, Customs, ExceptionType, Shipment, ShipmentInput } from './types';
 import { SHIP_MODES, STATUSES } from './types';
 
@@ -19,7 +20,7 @@ interface Filters {
   etdFrom: string; etdTo: string; etaFrom: string; etaTo: string; delay: string; exc: string;
 }
 const NO_FILTER: Filters = { q: '', season: '', country: '', mode: '', status: '', type: '', etdFrom: '', etdTo: '', etaFrom: '', etaTo: '', delay: '', exc: '' };
-type View = 'main' | 'completed' | 'archived' | 'trashed' | 'activity' | 'volume';
+type View = 'main' | 'completed' | 'archived' | 'trashed' | 'activity' | 'volume' | 'guide';
 const DONE = '입고 완료';
 
 // 상태 변경 제안: 데이터를 보고 다음 단계를 제안만 한다 (자동 변경 없음)
@@ -257,7 +258,7 @@ export function Tracker({ name, onRename }: { name: string; onRename: () => void
   const doneRows = useMemo(() => rows.filter((s) => s.location === 'active' && s.status === DONE), [rows]);
   const archRows = useMemo(() => rows.filter((s) => s.location === 'archived'), [rows]);
   const trashRows = useMemo(() => rows.filter((s) => s.location === 'trashed'), [rows]);
-  const active = { main: mainRows, completed: doneRows, archived: archRows, trashed: trashRows, activity: [], volume: [] }[view];
+  const active = { main: mainRows, completed: doneRows, archived: archRows, trashed: trashRows, activity: [], volume: [], guide: [] }[view];
   const readOnly = view === 'archived' || view === 'trashed';   // 보관·삭제된 건은 복구 후 수정
   const isCancelled = useCallback((s: Shipment) => exceptionName(s, ex) === 'Cancelled', [ex]);
 
@@ -309,14 +310,16 @@ export function Tracker({ name, onRename }: { name: string; onRename: () => void
     : conflict?.field === 'exception_id' ? ko('exception', ex.find((e) => e.id === v)?.name ?? String(v))
     : conflict ? ko(conflict.field, String(v)) : String(v));
 
+  const side = view === 'volume' || view === 'guide';   // 선적 목록 밖의 화면
   return (
     <div className={`app ${view === 'volume' ? 'vol' : ''}`}>
       <header className="top">
         <div className="toptabs">
-          <button className={view !== 'volume' ? 'on' : ''} onClick={() => { if (view === 'volume') setView('main'); }}>선적관리</button>
+          <button className={!side ? 'on' : ''} onClick={() => { if (side) setView('main'); }}>선적관리</button>
           <button className={view === 'volume' ? 'on' : ''} onClick={() => setView('volume')}>물동량</button>
+          <button className={view === 'guide' ? 'on' : ''} onClick={() => setView('guide')}>업무 가이드</button>
         </div>
-        {view !== 'volume' && <nav>
+        {!side && <nav>
           <a className={view === 'main' ? 'on' : ''} onClick={() => { setView('main'); setF(NO_FILTER); }}>진행 중</a>
           <a className={view === 'completed' ? 'on' : ''} onClick={() => { setView('completed'); setF(NO_FILTER); }}>입고 완료 <span className="muted small">{doneRows.length}</span></a>
           <a className={view === 'archived' ? 'on' : ''} onClick={() => { setView('archived'); setF(NO_FILTER); }}>보관함 <span className="muted small">{archRows.length}</span></a>
@@ -326,7 +329,7 @@ export function Tracker({ name, onRename }: { name: string; onRename: () => void
         <span className="grow" />
         <SaveBadge s={saveState} />
         <Bell items={acts} me={name} onOpen={openShipment} />
-        {view !== 'activity' && view !== 'volume' && (
+        {view !== 'activity' && !side && (
           <ExportMenu
             current={shown.length} all={rows.filter((s) => s.location !== 'trashed').length}
             onCurrent={() => downloadXlsx(shown, ex, false)}
@@ -355,7 +358,7 @@ export function Tracker({ name, onRename }: { name: string; onRename: () => void
         </div>
       )}
 
-      {view === 'volume' ? <Volume /> : view === 'activity' ? (
+      {view === 'volume' ? <Volume /> : view === 'guide' ? <Guide rows={[...mainRows, ...doneRows].filter((s) => !isCancelled(s))} /> : view === 'activity' ? (
         <section className="activity-page">
           <ActivityList items={acts} onOpen={openShipment} />
           {moreActs && acts.length >= 200 && <button onClick={() => void loadMoreActs()}>더 보기</button>}
@@ -424,7 +427,7 @@ export function Tracker({ name, onRename }: { name: string; onRename: () => void
               );
             })}
             {!shown.length && !newOpen && (
-              <tr><td colSpan={COLUMNS.length} className="empty">{filtered ? '조건에 맞는 선적이 없습니다.' : ({ main: '진행 중인 선적이 없습니다. + 신규로 등록하세요.', completed: '창고 입고가 완료된 선적이 없습니다.', archived: '보관함이 비어 있습니다.', trashed: '휴지통이 비어 있습니다.', activity: '', volume: '' })[view]}</td></tr>
+              <tr><td colSpan={COLUMNS.length} className="empty">{filtered ? '조건에 맞는 선적이 없습니다.' : ({ main: '진행 중인 선적이 없습니다. + 신규로 등록하세요.', completed: '창고 입고가 완료된 선적이 없습니다.', archived: '보관함이 비어 있습니다.', trashed: '휴지통이 비어 있습니다.', activity: '', volume: '', guide: '' })[view]}</td></tr>
             )}
           </tbody>
         </table>
