@@ -128,7 +128,7 @@ export function Cell({ col, s, ex, editing, canEdit, dupNo, onEdit, save, onAddE
     return <td className="check-cell"><div className="check-pair">
       <input type="checkbox" aria-label={col.label} checked={Boolean(s[f])} disabled={!canEdit}
         onChange={(e) => void save(s.id, { [f]: Boolean(s[f]) }, { [f]: e.target.checked })} />
-      <CheckLinks s={s} canEdit={canEdit} save={save} field={f} label={col.label} />
+      {f !== 'chk_erp' && <CheckLinks s={s} canEdit={canEdit} save={save} field={f} label={col.label} />}
     </div></td>;
   }
   if (col.kind === 'menu') return <td className="menu-cell">{row.menu && <RowMenu s={s} act={row.act} ex={ex} setExc={row.setExc} setPri={row.setPri} />}</td>;
