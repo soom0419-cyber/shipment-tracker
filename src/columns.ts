@@ -51,6 +51,9 @@ export const COLUMNS: Col[] = [
   { key: 'updated', label: '최종 수정', width: 100, kind: 'readonly' },
   { key: 'menu', label: '', width: 32, kind: 'menu' },
   { key: 'chk_docs_au', label: '호주서류', width: 58, kind: 'check', field: 'chk_docs_au' },
+  { key: 'chk_docs_match', label: '서류대사', width: 58, kind: 'check', field: 'chk_docs_match' },
+  { key: 'chk_co', label: 'CO', width: 48, kind: 'check', field: 'chk_co' },
+  { key: 'chk_customs_req', label: '통관요청', width: 58, kind: 'check', field: 'chk_customs_req' },
   { key: 'chk_erp', label: '전산등록', width: 58, kind: 'check', field: 'chk_erp' },
   { key: 'chk_logistics_shared', label: '물류공유', width: 58, kind: 'check', field: 'chk_logistics_shared' },
 ];

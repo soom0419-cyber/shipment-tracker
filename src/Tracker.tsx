@@ -37,7 +37,7 @@ const sortValue = (s: Shipment, key: string, ex: ExceptionType[]): string | numb
     case 'seasons': return s.seasons.join(',') || null;
     case 'mail_links': return s.mail_links.length + (s.logistics_links?.length ?? 0) || null;
     case 'ship_mode': return s.ship_mode ? `${s.ship_mode}${s.container ?? ''}` : null;
-    case 'chk_docs_au': case 'chk_erp': case 'chk_logistics_shared': return s[key] ? 1 : 0;
+    case 'chk_docs_au': case 'chk_docs_match': case 'chk_co': case 'chk_customs_req': case 'chk_erp': case 'chk_logistics_shared': return s[key] ? 1 : 0;
     case 'updated': return s.updated_at;
     default: {
       const v = s[key as keyof Shipment];

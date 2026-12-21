@@ -243,8 +243,8 @@ export const MY_TURN: Record<string, { what: string; ids: string[] }> = {
   '통관 중': { what: '통관 이슈 대응, 입고서류·롯데 메일·ERP 등록', ids: ['T17', 'I1', 'I2', 'I3', 'T21D'] },
 };
 
-// 차수 딱지 위치: 진행 상태 + 체크(호주서류·물류공유·전산등록) + 관세청 통관 상태로 지금 그 건이 있는 업무 카드를 고름
-export interface ShipPos { status: string; ship_mode: string | null; chk_docs_au: boolean; chk_erp: boolean; chk_logistics_shared: boolean }
+// 차수 딱지 위치: 진행 상태 + 체크(호주서류·서류대사·통관요청·물류공유·전산등록) + 관세청 통관 상태로 지금 그 건이 있는 업무 카드를 고름
+export interface ShipPos { status: string; ship_mode: string | null; chk_docs_au: boolean; chk_erp: boolean; chk_logistics_shared: boolean; chk_docs_match?: boolean; chk_customs_req?: boolean }
 export function whereNow(s: ShipPos, cscl: string | null | undefined): string | null {
   const courier = s.ship_mode === 'DHL';
   const cleared = !!cscl && /수리|반출/.test(cscl);   // 수입신고수리·반출신고 = 통관 끝
@@ -252,10 +252,10 @@ export function whereNow(s: ShipPos, cscl: string | null | undefined): string | 
     case '선적 예정': return s.chk_docs_au ? (courier ? 'T08D' : 'T08') : 'P01';
     case '부킹 대기': return courier ? 'T08D' : 'T08';
     case '부킹 완료': return courier ? 'T15D' : 'T11';
-    case '운송 중': return courier ? 'T15D' : s.chk_docs_au ? 'T10' : 'T11';
+    case '운송 중': return courier ? 'T15D' : s.chk_docs_au && s.chk_docs_match ? 'T10' : 'T11';
     case '통관 중':
       if (courier) return cleared ? 'T21D' : 'T17';
-      if (!cleared) return 'T17';
+      if (!cleared) return s.chk_customs_req ? 'T17' : 'T16';
       return !s.chk_logistics_shared ? 'I2' : !s.chk_erp ? 'I3' : 'T22';
     default: return null;
   }

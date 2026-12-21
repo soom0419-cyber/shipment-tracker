@@ -124,7 +124,7 @@ export function Cell({ col, s, ex, editing, canEdit, dupNo, onEdit, save, onAddE
     </div></td>
   );
   if (col.kind === 'check') {
-    const f = col.field as 'chk_docs_au' | 'chk_erp' | 'chk_logistics_shared';
+    const f = col.field as 'chk_docs_au' | 'chk_docs_match' | 'chk_co' | 'chk_customs_req' | 'chk_erp' | 'chk_logistics_shared';
     return <td className="check-cell"><input type="checkbox" aria-label={col.label} checked={Boolean(s[f])} disabled={!canEdit}
       onChange={(e) => void save(s.id, { [f]: Boolean(s[f]) }, { [f]: e.target.checked })} /></td>;
   }
