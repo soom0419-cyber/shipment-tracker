@@ -76,7 +76,7 @@ export function Display({ col, s, ex, dupNo, row }: DisplayProps) {
         <>
           {s.delay_confirmed && <span className="badge red" title={s.delay_stage ? `${ko('delay_stage', s.delay_stage)} 지연` : ''}>지연</span>}{' '}
           {n && <span className={`badge ${n === 'Cancelled' ? 'outline' : 'amber'}`}>{ko('exception', n)}</span>}
-          {cand && <span className="badge amber" title={`${cand.stage === 'ETD' ? '출항 예정일' : '도착 예정일'}이 지났는데 상태가 그대로입니다`}>{ko('delay_stage', cand.stage)} 지연 후보</span>}
+          {cand && <span className="badge amber" title={`${cand.stage === 'ETD' ? '출항 예정일' : '입항 예정일'}이 지났는데 상태가 그대로입니다`}>{ko('delay_stage', cand.stage)} 지연 후보</span>}
           {s.delay_confirmed && <div className="sub" title={s.delay_reason ?? ''}>{s.delay_reason}</div>}
           {cand && (
             <div className="sub acts" onClick={stop}>
@@ -221,7 +221,7 @@ function Editor({ col, s, ex, onAddException, onDone, save, act }: EditorProps) 
   return <>{input}{err && <div className="cell-err">{err}</div>}</>;
 }
 
-export type CheckField = 'chk_shipment' | 'chk_docs_au' | 'chk_customs_req' | 'chk_inbound_confirm' | 'chk_erp' | 'chk_logistics_shared';
+export type CheckField = 'chk_shipment' | 'chk_docs_au' | 'chk_customs_req' | 'chk_booking' | 'chk_erp' | 'chk_logistics_shared';
 // 체크칸 링크: 선적 = 메일 체인(선적), 물류공유 = 메일 체인(물류), 나머지는 check_links[체크칸]
 function CheckLinks({ s, canEdit, save, field, label }: { s: Shipment; canEdit: boolean; save: Save; field: CheckField; label: string }) {
   if (field === 'chk_shipment') return <MailCell s={s} canEdit={canEdit} save={save} field="mail_links" label="🔗" title={label} />;

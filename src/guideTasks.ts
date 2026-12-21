@@ -114,7 +114,7 @@ export const TASKS: Task[] = [
     steps: ['일양(포워더)에서 최종 스케줄 및 선하증권 B/L 전달'], owner: '일양 익스프레스(포워더)', target: '사업부(나)',
     mailIn: '일양 · 최종 HAWB(또는 B/L)·도착 예정 안내 / "[SJ그룹/일양] 헬렌 / 선적 진행리스트 업데이트 안내"(출항일·도착일·물류 예상 입고일)',
     star: ['진행리스트 맨 앞 번호는 일양 쪽 번호라 트래커 차수와 다름. 차수는 늘 트래커 기준'],
-    done: '트래커에 B/L·HAWB 번호, 출항일, 도착일, 물류 예상 입고일을 넣고 상태를 "운송 중"으로', prac: ['mailIn', 'star', 'done'],
+    done: '트래커에 B/L·HAWB 번호, 출항일, 입항 예정일, 물류 입고일(협의)을 넣고 상태를 "운송 중"으로', prac: ['mailIn', 'star', 'done'],
     files: ['B/L'], raci: { fwd: 'R', me: 'I' } },
   { id: 'T11', quick: { when: '본사 인보이스·최종 PL·B/L이 오면', to: '다른 점이 있을 때만 본사 출하 담당 (영어)', what: '정정 요청 (품번·컬러·수량·단가 콕 집어)', how: '본사 메일에 전체 답장, 맞으면 회신 없이 마스터파일 입력' }, title: '서류대사 (인보이스·PL·B/L 대조)', phase: 3, lane: 'me', kind: 'ok', modes: FWD, next: ['D2'], owner: '사업부(나)', template: 'invfix',
     prac: ['mailIn', 'purpose', 'steps', 'checks', 'target', 'store', 'done', 'issue'],
@@ -192,16 +192,16 @@ export const TASKS: Task[] = [
 
   // 6. 국내운송·입고
   { id: 'I1', title: '입고서류 엑셀 작성 (인보이스 등록·택파일·출고 스케쥴)', phase: 5, lane: 'me', kind: 'me', modes: FWD, next: ['I2', 'I3'], prac: true,
-    trigger: '통관 진행 중이고 물류 예상 입고일이 정해졌을 때', par: '통관과 병렬',
+    trigger: '통관 진행 중이고 물류 입고일(협의)이 정해졌을 때', par: '통관과 병렬',
     steps: ['바잉 마스터파일 "입고서류" 탭 1) 인보이스 등록 엑셀을 인보이스마다 하나씩 저장 (ERP 등록용, 물류에는 보내지 않음)', '2) 택파일을 B/L 단위로 저장하고, 별도 시트에 입고 마스터파일의 해당 차수 내용 복사', '3) 출고 스케쥴 표 준비 (롯데 메일 본문용)'],
     checks: ['더스트백·GWP 등 상품이 아닌 것은 인보이스 엑셀에서 뺐는지', '인보이스 엑셀 금액 합계가 인보이스와 같은지'],
     owner: '사업부(나)', files: ['인보이스 등록 엑셀', '택발행파일', '출고 스케쥴'], store: '시즌 폴더 안 차수 폴더', raci: { me: 'R' } },
-  { id: 'I2', quick: { when: '통관 진행 중, 물류 예상 입고일이 정해지면', to: '롯데물류 (GWP·더스트백 있으면 담당 추가)', what: '인보이스, PL, B/L 원본, 택발행파일 + 출고 스케쥴 표·트래커 캡처', how: '새 메일, 제목 [시즌] [차수] 입고서류 (B/L) // …' }, title: '롯데물류 입고서류 공유 메일', phase: 5, lane: 'me', kind: 'ext', modes: FWD, next: ['T19'], template: 'lotte', prac: true,
+  { id: 'I2', quick: { when: '통관 진행 중, 물류 입고일(협의)이 정해지면', to: '롯데물류 (GWP·더스트백 있으면 담당 추가)', what: '인보이스, PL, B/L 원본, 택발행파일 + 출고 스케쥴 표·트래커 캡처', how: '새 메일, 제목 [시즌] [차수] 입고서류 (B/L) // …' }, title: '롯데물류 입고서류 공유 메일', phase: 5, lane: 'me', kind: 'ext', modes: FWD, next: ['T19'], template: 'lotte', prac: true,
     steps: ['롯데물류에 메일: 인보이스, PL, B/L 원본, 택발행파일 첨부', '본문에 출고 스케쥴 표와, 해당 차수에 빨간 네모를 친 트래커 캡처', 'GWP가 같이 오면 GWP 담당, 더스트백이 같이 오면 더스트백 담당을 받는 사람에 추가하고 더스트백 코드·수량은 별도 표로'],
     checks: ['제목 형식: [시즌] [차수] 입고서류 ([B/L 번호]) // [선적국] [운송방식] [카톤수]ctns, [수량]pcs // [비고]', '트래커 캡처에 빨간 네모를 쳤는지', 'GWP·더스트백 담당을 추가했는지 (연락처 탭)'],
     owner: '사업부(나)', target: '롯데글로벌로지스(물류)', files: ['INV', 'PL', 'B/L 원본', '택발행파일', '트래커 캡처'], done: '롯데에 입고서류 메일을 보냄', raci: { me: 'R', lotte: 'I' } },
   { id: 'I3', title: 'ERP 입고 예정 등록', phase: 5, lane: 'me', kind: 'me', modes: FWD, prac: true, par: '롯데 메일과 병렬',
-    timing: '물류 예상 입고일 1주일쯤 전',
+    timing: '물류 입고일(협의) 1주일쯤 전',
     steps: ['ERP에 인보이스(입고 예정 상품) 등록', 'B/L 안에 인보이스가 여러 장이면 인보이스마다 따로 등록'], files: ['인보이스 등록 엑셀'],
     owner: '사업부(나)', done: 'ERP 등록 완료', raci: { me: 'R' } },
   { id: 'G1', title: '수입신고필증 발행 확인', phase: 5, lane: 'me', kind: 'ok', next: ['T19', 'T21D'],
@@ -243,20 +243,20 @@ export const MY_TURN: Record<string, { what: string; ids: string[] }> = {
   '통관 중': { what: '통관 이슈 대응, 입고서류·롯데 메일·ERP 등록', ids: ['T17', 'I1', 'I2', 'I3', 'T21D'] },
 };
 
-// 차수 딱지 위치: 진행 상태 + 체크(선적·호주서류·통관요청·물류공유·입고일 컨펌·전산등록) + 관세청 통관 상태로 지금 그 건이 있는 업무 카드를 고름
-export interface ShipPos { status: string; ship_mode: string | null; chk_docs_au: boolean; chk_erp: boolean; chk_logistics_shared: boolean; chk_shipment?: boolean; chk_customs_req?: boolean; chk_inbound_confirm?: boolean }
+// 차수 딱지 위치: 진행 상태 + 체크(선적·호주서류·부킹확인·통관요청·물류공유·전산등록) + 관세청 통관 상태로 지금 그 건이 있는 업무 카드를 고름
+export interface ShipPos { status: string; ship_mode: string | null; chk_docs_au: boolean; chk_erp: boolean; chk_logistics_shared: boolean; chk_shipment?: boolean; chk_customs_req?: boolean; chk_booking?: boolean }
 export function whereNow(s: ShipPos, cscl: string | null | undefined): string | null {
   const courier = s.ship_mode === 'DHL';
   const cleared = !!cscl && /수리|반출/.test(cscl);   // 수입신고수리·반출신고 = 통관 끝
   switch (s.status) {
-    case '선적 예정': return s.chk_shipment && s.chk_docs_au ? (courier ? 'T08D' : 'T08') : 'P01';
-    case '부킹 대기': return courier ? 'T08D' : 'T08';
+    case '선적 예정': return !(s.chk_shipment && s.chk_docs_au) ? 'P01' : s.chk_booking ? (courier ? 'T15D' : 'T11') : (courier ? 'T08D' : 'T08');
+    case '부킹 대기': return s.chk_booking ? (courier ? 'T15D' : 'T11') : (courier ? 'T08D' : 'T08');
     case '부킹 완료': return courier ? 'T15D' : 'T11';
     case '운송 중': return courier ? 'T15D' : s.chk_docs_au ? 'T10' : 'T11';
     case '통관 중':
       if (courier) return cleared ? 'T21D' : 'T17';
       if (!cleared) return s.chk_customs_req ? 'T17' : 'T16';
-      return !s.chk_logistics_shared ? 'I2' : !s.chk_inbound_confirm ? 'T20' : !s.chk_erp ? 'I3' : 'T22';
+      return !s.chk_logistics_shared ? 'I2' : !s.chk_erp ? 'I3' : 'T22';
     default: return null;
   }
 }

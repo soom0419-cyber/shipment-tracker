@@ -44,7 +44,8 @@ export interface Shipment {
   chk_docs_match: boolean;              // 서류대사
   chk_co: boolean;                      // CO (FTA 건)
   chk_customs_req: boolean;             // 통관요청
-  chk_inbound_confirm: boolean;         // 입고일 컨펌
+  chk_inbound_confirm: boolean;         // 입고일 컨펌 (화면에서 뺌)
+  chk_booking: boolean;                 // 부킹확인
   chk_erp: boolean;                     // 전산등록
   chk_logistics_shared: boolean;        // 물류공유
   check_links: Record<string, string[]>; // 체크칸별 메일 링크 (선적·물류공유는 mail_links·logistics_links)

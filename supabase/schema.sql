@@ -48,7 +48,8 @@ create table shipments (
   container           text check (container in ('20FT', '40FT', 'LCL', 'DHL', 'FEDEX')),   -- SEA 컨테이너 규격(LCL은 혼재) 또는 특송 업체
   logistics_links     text[] not null default '{}',                   -- 메일 체인(물류)
   chk_shipment        boolean not null default false,                 -- 선적
-  chk_inbound_confirm boolean not null default false,                 -- 입고일 컨펌
+  chk_inbound_confirm boolean not null default false,                 -- 입고일 컨펌 (화면에서 뺌)
+  chk_booking         boolean not null default false,                 -- 부킹확인
   check_links         jsonb not null default '{}'::jsonb,             -- 체크칸별 메일 링크
   chk_docs_au         boolean not null default false,                 -- 호주서류
   chk_docs_match      boolean not null default false,                 -- 서류대사
@@ -57,7 +58,7 @@ create table shipments (
   chk_erp             boolean not null default false,                 -- 전산등록
   chk_logistics_shared boolean not null default false,                -- 물류공유   -- 중요도: 0 없음, 1 중요, 2 긴급
   inbound_date        date,
-  logistics_eta       date,   -- 물류 예상 입고일(일양 스케쥴 대체)
+  logistics_eta       date,   -- 물류 입고일 (협의) (일양 스케쥴 대체)
   location            record_location not null default 'active',
   created_by          text not null check (btrim(created_by) <> ''),
   created_at          timestamptz not null default now(),
@@ -232,7 +233,7 @@ declare
     'pcs', 'content', 'etd', 'eta', 'status', 'exception_id', 'bl_awb_no', 'remark', 'mail_links',
     'delay_confirmed', 'delay_reason', 'delay_stage', 'inbound_date', 'location', 'priority', 'logistics_eta',
     'container', 'logistics_links', 'chk_docs_au', 'chk_erp', 'chk_logistics_shared',
-    'chk_docs_match', 'chk_co', 'chk_customs_req', 'chk_shipment', 'chk_inbound_confirm', 'check_links'];
+    'chk_docs_match', 'chk_co', 'chk_customs_req', 'chk_shipment', 'chk_inbound_confirm', 'check_links', 'chk_booking'];
   cur jsonb; k text; sets text := '';
 begin
   if not is_member() then raise exception 'not a member' using errcode = '42501'; end if;

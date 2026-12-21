@@ -41,7 +41,7 @@ export function DelayDialog({ s, stage: initStage, onSave, onClose }: {
           ))}
         </div>
         <label>지연 사유 (필수)<textarea rows={3} value={reason} autoFocus onChange={(e) => { setReason(e.target.value); setErr(''); }} /></label>
-        <label>변경된 {stage === 'ETD' ? '출항 예정일' : '도착 예정일'} (선택) <span className="muted small">현재 {cur ? fmtDate(cur) : '미입력'}</span>
+        <label>변경된 {stage === 'ETD' ? '출항 예정일' : '입항 예정일'} (선택) <span className="muted small">현재 {cur ? fmtDate(cur) : '미입력'}</span>
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
         {err && <p className="cell-err">{err}</p>}

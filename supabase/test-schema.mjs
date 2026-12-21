@@ -18,7 +18,7 @@ await db.exec(`
 `);
 await db.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
 // 마이그레이션은 이미 적용된 DB에 다시 실행해도 안전해야 함
-for (const f of ['002_delay_stage.sql', '003_priority.sql', '004_status_steps.sql', '005_logistics_eta.sql', '006_inbound_schedule.sql', '007_logistics_auto.sql', '008_volume_schedule.sql', '009_container_mail_checks.sql', '010_sea_lcl.sql', '011_unipass_sync.sql', '012_courier.sql', '013_contacts.sql', '014_more_checks.sql', '015_check_links.sql']) await db.exec(readFileSync(new URL(`./migrations/${f}`, import.meta.url), 'utf8'));
+for (const f of ['002_delay_stage.sql', '003_priority.sql', '004_status_steps.sql', '005_logistics_eta.sql', '006_inbound_schedule.sql', '007_logistics_auto.sql', '008_volume_schedule.sql', '009_container_mail_checks.sql', '010_sea_lcl.sql', '011_unipass_sync.sql', '012_courier.sql', '013_contacts.sql', '014_more_checks.sql', '015_check_links.sql', '016_booking_check.sql']) await db.exec(readFileSync(new URL(`./migrations/${f}`, import.meta.url), 'utf8'));
 await db.query(`select set_access_code('test-code-1234')`);
 
 const anonRpc = async (tok) => {

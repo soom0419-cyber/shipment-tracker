@@ -11,9 +11,9 @@ const ACTION: Record<string, string> = {
 const FIELD: Record<string, string> = {
   ...Object.fromEntries(COLUMNS.filter((c) => c.field).map((c) => [c.field!, c.label])),
   exception_id: '예외 상태', delay_confirmed: '지연', delay_reason: '지연 사유', delay_stage: '지연 구분', priority: '중요도',
-  inbound_date: '입고일', logistics_eta: '물류 예상 입고일', location: '위치',
+  inbound_date: '입고일', logistics_eta: '물류 입고일 (협의)', location: '위치',
   container: '운송 세부', mail_links: '선적 링크', logistics_links: '물류공유 링크',
-  chk_shipment: '선적', chk_docs_au: '호주서류', chk_docs_match: '서류대사', chk_co: 'CO', chk_customs_req: '통관요청', chk_inbound_confirm: '입고일 컨펌', chk_erp: '전산등록', chk_logistics_shared: '물류공유', check_links: '체크칸 링크',
+  chk_shipment: '선적', chk_docs_au: '호주서류', chk_booking: '부킹확인', chk_docs_match: '서류대사', chk_co: 'CO', chk_customs_req: '통관요청', chk_inbound_confirm: '입고일 컨펌', chk_erp: '전산등록', chk_logistics_shared: '물류공유', check_links: '체크칸 링크',
 };
 // 알림 대상: 신규 등록, 상태 변경, 지연 확정, 입고 완료
 export const NOTIFY = new Set(['create', 'status_change', 'delay_confirm', 'inbound_complete']);

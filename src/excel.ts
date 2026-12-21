@@ -27,7 +27,7 @@ function value(key: string, s: Shipment, ex: ExceptionType[]): CellV {
       const l = key === 'chk_shipment' ? s.mail_links : (s.logistics_links ?? []);
       return [s[key] ? 'O' : '', ...l].filter(Boolean).join('\n') || null;
     }
-    case 'chk_docs_au': case 'chk_customs_req': case 'chk_inbound_confirm': case 'chk_erp':
+    case 'chk_docs_au': case 'chk_customs_req': case 'chk_booking': case 'chk_inbound_confirm': case 'chk_erp':
       return [s[key] ? 'O' : '', ...(s.check_links?.[key] ?? [])].filter(Boolean).join('\n') || null;
     case 'etd': case 'eta': case 'logistics_eta': case 'inbound_date': return toDate(s[key]);
     case 'updated': return `${s.updated_by} · ${fmtTime(s.updated_at)}`;
