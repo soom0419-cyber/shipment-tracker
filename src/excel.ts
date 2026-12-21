@@ -23,7 +23,12 @@ function value(key: string, s: Shipment, ex: ExceptionType[]): CellV {
     case 'shipment_type': return ko(key, s[key]) || null;
     case 'seasons': return s.seasons.join(', ') || null;
     case 'mail_links': return [...s.mail_links.map((u) => `선적: ${u}`), ...(s.logistics_links ?? []).map((u) => `물류: ${u}`)].join('\n') || null;
-    case 'chk_docs_au': case 'chk_docs_match': case 'chk_co': case 'chk_customs_req': case 'chk_erp': case 'chk_logistics_shared': return s[key] ? 'O' : null;
+    case 'chk_shipment': case 'chk_logistics_shared': {
+      const l = key === 'chk_shipment' ? s.mail_links : (s.logistics_links ?? []);
+      return [s[key] ? 'O' : '', ...l].filter(Boolean).join('\n') || null;
+    }
+    case 'chk_docs_au': case 'chk_customs_req': case 'chk_inbound_confirm': case 'chk_erp':
+      return [s[key] ? 'O' : '', ...(s.check_links?.[key] ?? [])].filter(Boolean).join('\n') || null;
     case 'etd': case 'eta': case 'logistics_eta': case 'inbound_date': return toDate(s[key]);
     case 'updated': return `${s.updated_by} · ${fmtTime(s.updated_at)}`;
     default: {

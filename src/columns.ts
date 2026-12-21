@@ -46,16 +46,15 @@ export const COLUMNS: Col[] = [
   { key: 'logistics_eta', label: '물류 예상 입고일', width: 90, kind: 'date', field: 'logistics_eta' },
   { key: 'shipment_type', label: '구분', width: 54, kind: 'select', field: 'shipment_type', options: ['Product', 'Sample'] },
   { key: 'seasons', label: '시즌', width: 80, kind: 'seasons', field: 'seasons' },
-  { key: 'mail_links', label: '메일 체인', width: 104, kind: 'mail', field: 'mail_links' },
   { key: 'remark', label: '비고', width: 140, kind: 'textarea', field: 'remark' },
   { key: 'updated', label: '최종 수정', width: 100, kind: 'readonly' },
   { key: 'menu', label: '', width: 32, kind: 'menu' },
-  { key: 'chk_docs_au', label: '호주서류', width: 58, kind: 'check', field: 'chk_docs_au' },
-  { key: 'chk_docs_match', label: '서류대사', width: 58, kind: 'check', field: 'chk_docs_match' },
-  { key: 'chk_co', label: 'CO', width: 48, kind: 'check', field: 'chk_co' },
-  { key: 'chk_customs_req', label: '통관요청', width: 58, kind: 'check', field: 'chk_customs_req' },
-  { key: 'chk_erp', label: '전산등록', width: 58, kind: 'check', field: 'chk_erp' },
-  { key: 'chk_logistics_shared', label: '물류공유', width: 58, kind: 'check', field: 'chk_logistics_shared' },
+  { key: 'chk_shipment', label: '선적', width: 70, kind: 'check', field: 'chk_shipment' },
+  { key: 'chk_docs_au', label: '호주서류', width: 70, kind: 'check', field: 'chk_docs_au' },
+  { key: 'chk_customs_req', label: '통관요청', width: 70, kind: 'check', field: 'chk_customs_req' },
+  { key: 'chk_inbound_confirm', label: '입고일 컨펌', width: 78, kind: 'check', field: 'chk_inbound_confirm' },
+  { key: 'chk_erp', label: '전산등록', width: 70, kind: 'check', field: 'chk_erp' },
+  { key: 'chk_logistics_shared', label: '물류공유', width: 70, kind: 'check', field: 'chk_logistics_shared' },
 ];
 
 export const LAST_STICKY = 'status';

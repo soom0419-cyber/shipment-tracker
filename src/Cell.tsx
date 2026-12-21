@@ -124,9 +124,12 @@ export function Cell({ col, s, ex, editing, canEdit, dupNo, onEdit, save, onAddE
     </div></td>
   );
   if (col.kind === 'check') {
-    const f = col.field as 'chk_docs_au' | 'chk_docs_match' | 'chk_co' | 'chk_customs_req' | 'chk_erp' | 'chk_logistics_shared';
-    return <td className="check-cell"><input type="checkbox" aria-label={col.label} checked={Boolean(s[f])} disabled={!canEdit}
-      onChange={(e) => void save(s.id, { [f]: Boolean(s[f]) }, { [f]: e.target.checked })} /></td>;
+    const f = col.field as CheckField;
+    return <td className="check-cell"><div className="check-pair">
+      <input type="checkbox" aria-label={col.label} checked={Boolean(s[f])} disabled={!canEdit}
+        onChange={(e) => void save(s.id, { [f]: Boolean(s[f]) }, { [f]: e.target.checked })} />
+      <CheckLinks s={s} canEdit={canEdit} save={save} field={f} label={col.label} />
+    </div></td>;
   }
   if (col.kind === 'menu') return <td className="menu-cell">{row.menu && <RowMenu s={s} act={row.act} ex={ex} setExc={row.setExc} setPri={row.setPri} />}</td>;
 
@@ -218,8 +221,24 @@ function Editor({ col, s, ex, onAddException, onDone, save, act }: EditorProps) 
   return <>{input}{err && <div className="cell-err">{err}</div>}</>;
 }
 
-function MailCell({ s, canEdit, save, field, label }: { s: Shipment; canEdit: boolean; save: Save; field: 'mail_links' | 'logistics_links'; label: string }) {
+export type CheckField = 'chk_shipment' | 'chk_docs_au' | 'chk_customs_req' | 'chk_inbound_confirm' | 'chk_erp' | 'chk_logistics_shared';
+// 체크칸 링크: 선적 = 메일 체인(선적), 물류공유 = 메일 체인(물류), 나머지는 check_links[체크칸]
+function CheckLinks({ s, canEdit, save, field, label }: { s: Shipment; canEdit: boolean; save: Save; field: CheckField; label: string }) {
+  if (field === 'chk_shipment') return <MailCell s={s} canEdit={canEdit} save={save} field="mail_links" label="🔗" title={label} />;
+  if (field === 'chk_logistics_shared') return <MailCell s={s} canEdit={canEdit} save={save} field="logistics_links" label="🔗" title={label} />;
+  const all = s.check_links ?? {};
+  const links = all[field] ?? [];
+  const put = (next: string[]) => save(s.id, { check_links: all }, { check_links: { ...all, [field]: next } });
+  return <LinkPop links={links} canEdit={canEdit} put={put} label="🔗" title={label} />;
+}
+
+function MailCell({ s, canEdit, save, field, label, title }: { s: Shipment; canEdit: boolean; save: Save; field: 'mail_links' | 'logistics_links'; label: string; title?: string }) {
   const links = s[field] ?? [];
+  const put = (next: string[]) => save(s.id, { [field]: links }, { [field]: next });
+  return <LinkPop links={links} canEdit={canEdit} put={put} label={label} title={title ?? label} />;
+}
+
+function LinkPop({ links, canEdit, put, label, title }: { links: string[]; canEdit: boolean; put: (next: string[]) => Promise<boolean>; label: string; title: string }) {
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState('');
   const [err, setErr] = useState('');
@@ -233,19 +252,19 @@ function MailCell({ s, canEdit, save, field, label }: { s: Shipment; canEdit: bo
 
   const add = async () => {
     if (!isUrl(url)) return setErr('http:// 또는 https:// 로 시작하는 주소를 입력하세요');
-    if (await save(s.id, { [field]: links }, { [field]: [...links, url.trim()] })) setUrl('');
+    if (await put([...links, url.trim()])) setUrl('');
   };
-  const remove = (i: number) => save(s.id, { [field]: links }, { [field]: links.filter((_, j) => j !== i) });
+  const remove = (i: number) => put(links.filter((_, j) => j !== i));
 
   return (
     <div className="mail" ref={box}>
       <button className={`mini ${links.length ? '' : 'no-link'}`} disabled={!links.length && !canEdit} onClick={() => setOpen(!open)}
-        title={links.length ? `${label} 메일 ${links.length}개` : `${label} 메일 추가`}>{label}{links.length > 1 ? ` ${links.length}` : ''}</button>
+        title={links.length ? `${title} 메일 ${links.length}개` : `${title} 메일 추가`}>{label}{links.length > 1 ? ` ${links.length}` : ''}</button>
       {open && (
         <div className="pop">
           {links.map((u, i) => (
             <div key={i} className="pop-row">
-              <a href={u} target="_blank" rel="noreferrer noopener" title={u}>{label} {i + 1}</a>
+              <a href={u} target="_blank" rel="noreferrer noopener" title={u}>{title} {i + 1}</a>
               <span className="muted small clip">{u}</span>
               {canEdit && <button className="ghost" aria-label="삭제" onClick={() => void remove(i)}>✕</button>}
             </div>

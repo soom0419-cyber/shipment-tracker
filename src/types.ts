@@ -39,12 +39,15 @@ export interface Shipment {
   updated_at: string;
   container: '20FT' | '40FT' | 'LCL' | 'DHL' | 'FEDEX' | null;   // SEA 규격 또는 특송 업체
   logistics_links: string[];            // 메일 체인(물류)
+  chk_shipment: boolean;                // 선적
   chk_docs_au: boolean;                 // 호주서류
   chk_docs_match: boolean;              // 서류대사
   chk_co: boolean;                      // CO (FTA 건)
   chk_customs_req: boolean;             // 통관요청
+  chk_inbound_confirm: boolean;         // 입고일 컨펌
   chk_erp: boolean;                     // 전산등록
   chk_logistics_shared: boolean;        // 물류공유
+  check_links: Record<string, string[]>; // 체크칸별 메일 링크 (선적·물류공유는 mail_links·logistics_links)
 }
 
 // 화면에서 수정 가능한 필드

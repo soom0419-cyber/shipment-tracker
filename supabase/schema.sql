@@ -47,6 +47,9 @@ create table shipments (
   priority            smallint not null default 0 check (priority between 0 and 2),
   container           text check (container in ('20FT', '40FT', 'LCL', 'DHL', 'FEDEX')),   -- SEA 컨테이너 규격(LCL은 혼재) 또는 특송 업체
   logistics_links     text[] not null default '{}',                   -- 메일 체인(물류)
+  chk_shipment        boolean not null default false,                 -- 선적
+  chk_inbound_confirm boolean not null default false,                 -- 입고일 컨펌
+  check_links         jsonb not null default '{}'::jsonb,             -- 체크칸별 메일 링크
   chk_docs_au         boolean not null default false,                 -- 호주서류
   chk_docs_match      boolean not null default false,                 -- 서류대사
   chk_co              boolean not null default false,                 -- CO (FTA 건)
@@ -229,7 +232,7 @@ declare
     'pcs', 'content', 'etd', 'eta', 'status', 'exception_id', 'bl_awb_no', 'remark', 'mail_links',
     'delay_confirmed', 'delay_reason', 'delay_stage', 'inbound_date', 'location', 'priority', 'logistics_eta',
     'container', 'logistics_links', 'chk_docs_au', 'chk_erp', 'chk_logistics_shared',
-    'chk_docs_match', 'chk_co', 'chk_customs_req'];
+    'chk_docs_match', 'chk_co', 'chk_customs_req', 'chk_shipment', 'chk_inbound_confirm', 'check_links'];
   cur jsonb; k text; sets text := '';
 begin
   if not is_member() then raise exception 'not a member' using errcode = '42501'; end if;
