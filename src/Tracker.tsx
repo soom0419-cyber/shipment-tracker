@@ -358,7 +358,7 @@ export function Tracker({ name, onRename }: { name: string; onRename: () => void
         </div>
       )}
 
-      {view === 'volume' ? <Volume /> : view === 'guide' ? <Guide rows={[...mainRows, ...doneRows].filter((s) => !isCancelled(s))} /> : view === 'activity' ? (
+      {view === 'volume' ? <Volume /> : view === 'guide' ? <Guide rows={[...mainRows, ...doneRows].filter((s) => !isCancelled(s))} customs={customs} /> : view === 'activity' ? (
         <section className="activity-page">
           <ActivityList items={acts} onOpen={openShipment} />
           {moreActs && acts.length >= 200 && <button onClick={() => void loadMoreActs()}>더 보기</button>}

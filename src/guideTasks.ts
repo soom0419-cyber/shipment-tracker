@@ -39,6 +39,7 @@ export interface Task {
   raci?: Partial<Record<LaneId, 'R' | 'A' | 'C' | 'I'>>;
   est?: (keyof Task)[];
   mailIn?: string;              // 이 메일이 오면 시작: 보낸 쪽 + 제목·본문 키워드
+  quick?: { when: string; to: string; what: string; how: string };   // 카드를 누르면 먼저 보이는 요약: 언제·누구에게·무엇을·어떻게
   prac?: true | (keyof Task)[]; // 실무 메일 기준으로 보강한 칸
 }
 
@@ -57,7 +58,7 @@ export const TASKS: Task[] = [
     owner: '사업부(나)', output: '오더리스트', raci: { me: 'R', hq: 'I' }, est: ['trigger'] },
 
   // 2. 물품정보 확인
-  { id: 'T04', title: 'HS CODE 확인 요청', phase: 1, lane: 'me', kind: 'ext', next: ['T05'], template: 'hs',
+  { id: 'T04', quick: { when: '시즌 오더 확정 후, 수입 전', to: 'SAMC 관세법인 HS 코드문의 담당', what: '품목 정보 엑셀', how: '새 메일, 엑셀에 HS CODE 기재해 회신 요청' }, title: 'HS CODE 확인 요청', phase: 1, lane: 'me', kind: 'ext', next: ['T05'], template: 'hs',
     purpose: '수입 물품의 HS CODE(관세율·통관요건 결정 번호) 확인',
     steps: ['HS CODE를 확인할 수 있는 기재사항들이 적힌 엑셀파일 작성', 'SAMC 관세법인에 물량정보 전달'],
     checks: ['◈ 물품의 정보가 들어갔는지', '의류: 편물 + 비편물 구분', '의류(일부): 여성 + 남성 구분', '동식물로 생산된 물품인지 확인 (종)'],
@@ -71,7 +72,7 @@ export const TASKS: Task[] = [
   { id: 'T06', title: '생산스케줄 소통 · 출하 가능일 안내', phase: 2, lane: 'hq', kind: 'hq', next: ['P01'],
     steps: ['글로벌이 생산스케줄 소통 및 출하 가능일 안내', '사업부(나)는 생산스케줄 소통'],
     owner: '글로벌(호주)', target: '사업부(나)', raci: { hq: 'R', me: 'C' } },
-  { id: 'P01', title: '출하 준비 메일 · PL 승인 회신', phase: 2, lane: 'me', kind: 'ok', next: ['D1'], template: 'approve', prac: true,
+  { id: 'P01', quick: { when: '본사 출하 준비 메일(ready for shipment)이 오면 바로', to: '본사 출하 담당 (영어)', what: 'PL 승인 + 운송 방식(AIR/SEA), FTA 건이면 COO 발행 요청', how: '본사 메일에 전체 답장, 기존 참조 그대로' }, title: '출하 준비 메일 · PL 승인 회신', phase: 2, lane: 'me', kind: 'ok', next: ['D1'], template: 'approve', prac: true,
     mailIn: '본사 출하 담당 · 제목 "… BULK SHIPMENT // … // EX (출발국)", 본문 "ready for shipment", "confirm your approval"',
     purpose: '본사가 보낸 패킹리스트(PL)와 요약표(SO·수량·카톤·CBM·운송 방식)를 승인하고 운송 방식을 정해 회신',
     steps: ['PL·요약표 확인', '운송 방식(해상/항공) 정하기 (◇ 운송 방식 선택)', '본사 메일에 전체 답장으로 승인·운송 방식 회신', '쉽먼트 트래커에 "선적 예정" 행 만들기'],
@@ -87,7 +88,7 @@ export const TASKS: Task[] = [
     steps: ['출발지(본사 출하 담당)가 일양에 부킹을 먼저 넣음', '일양 항공팀 또는 해상팀이 사업부(나)에게 진행 여부를 물음 (T08)'],
     issue: '출발지 부킹 없이 사업부(나)가 직접 요청해야 하는 건도 있음: 이때는 엑셀 원래 흐름대로 INV·PL·인코텀즈 조건을 담아 부킹 요청 (아래 "포워더 부킹 요청" 템플릿)',
     files: ['Packing list (PL)', 'Invoice (INV)'], owner: '글로벌(호주) 출하 담당 → 일양 익스프레스(포워더)', target: '사업부(나)', raci: { hq: 'R', fwd: 'R', me: 'I' } },
-  { id: 'T08', title: '일양 [신규부킹] 진행 여부 회신', phase: 2, lane: 'me', kind: 'ext', modes: FWD, next: ['T09'], template: 'bookingReply', prac: true,
+  { id: 'T08', quick: { when: '일양 [신규부킹] 메일이 오면, PL과 수량 대조 후', to: '일양 항공팀 또는 해상팀', what: '진행 회신 (수량이 다르면 먼저 본사에 확인)', how: '일양 메일에 전체 답장' }, title: '일양 [신규부킹] 진행 여부 회신', phase: 2, lane: 'me', kind: 'ext', modes: FWD, next: ['T09'], template: 'bookingReply', prac: true,
     mailIn: '일양 항공팀·해상팀 · 제목 "[신규부킹] 헬렌 수입 / … 진행 여부 확인 요청의 건 / N cartons - N pcs" (답이 없으면 "#회신요망"이 붙어 다시 옴)',
     purpose: '일양이 받은 부킹이 승인한 PL과 같은지 확인하고 진행을 회신',
     steps: ['부킹 메일의 카톤 수·수량을 본사 최신 PL과 대조', '운송 방식이 P01에서 정한 것과 같은지 확인', '같으면 일양에 전체 답장으로 진행 회신, 다르면 먼저 본사에 확인'],
@@ -100,7 +101,7 @@ export const TASKS: Task[] = [
     mailIn: '일양 · "보험가입을 원하시면 commercial invoice 전달 부탁" (보낼 시간도 같이 정해 옴)',
     steps: ['PL 파일로는 물량정보 확인 후 운송 부킹 진행', 'INV 파일로는 적하보험 가입 진행'], files: ['PL', 'INV'],
     owner: '일양 익스프레스(포워더)', raci: { fwd: 'R', me: 'I' }, est: ['owner'] },
-  { id: 'T09I', title: '적하보험용 인보이스 전달', phase: 2, lane: 'me', kind: 'ext', modes: FWD, template: 'insurance', prac: true,
+  { id: 'T09I', quick: { when: '일양 보험 인보이스 요청 메일이 오면, 정한 시간 안에', to: '일양 담당', what: '커머셜 인보이스', how: '일양 메일에 전체 답장, 인보이스 첨부' }, title: '적하보험용 인보이스 전달', phase: 2, lane: 'me', kind: 'ext', modes: FWD, template: 'insurance', prac: true,
     mailIn: '일양 · "보험가입을 원하시면 commercial invoice 전달 부탁"',
     steps: ['일양이 정한 시간 안에 그 건의 커머셜 인보이스를 전체 답장으로 보냄'], files: ['INV'],
     owner: '사업부(나)', target: '일양 익스프레스(포워더)', done: '일양에 인보이스를 보냄', raci: { me: 'R', fwd: 'I' } },
@@ -115,7 +116,7 @@ export const TASKS: Task[] = [
     star: ['진행리스트 맨 앞 번호는 일양 쪽 번호라 트래커 차수와 다름. 차수는 늘 트래커 기준'],
     done: '트래커에 B/L·HAWB 번호, 출항일, 도착일, 물류 예상 입고일을 넣고 상태를 "운송 중"으로', prac: ['mailIn', 'star', 'done'],
     files: ['B/L'], raci: { fwd: 'R', me: 'I' } },
-  { id: 'T11', title: '서류대사 (인보이스·PL·B/L 대조)', phase: 3, lane: 'me', kind: 'ok', modes: FWD, next: ['D2'], owner: '사업부(나)', template: 'invfix',
+  { id: 'T11', quick: { when: '본사 인보이스·최종 PL·B/L이 오면', to: '다른 점이 있을 때만 본사 출하 담당 (영어)', what: '정정 요청 (품번·컬러·수량·단가 콕 집어)', how: '본사 메일에 전체 답장, 맞으면 회신 없이 마스터파일 입력' }, title: '서류대사 (인보이스·PL·B/L 대조)', phase: 3, lane: 'me', kind: 'ok', modes: FWD, next: ['D2'], owner: '사업부(나)', template: 'invfix',
     prac: ['mailIn', 'purpose', 'steps', 'checks', 'target', 'store', 'done', 'issue'],
     mailIn: '본사 출하 담당 · 인보이스 번호가 든 요약표와 인보이스(PDF, 스캔본 많음)·최종 PL(엑셀) / 해상은 B/L이 든 "final handover", 항공은 MAWB·항공편 안내',
     purpose: '본사 인보이스·PL·B/L(AWB)이 발주·시즌 단가와 맞는지 확인하고 입고 마스터파일에 입력',
@@ -128,7 +129,7 @@ export const TASKS: Task[] = [
   { id: 'D2', title: 'EU 출발 물품인가?', phase: 3, lane: 'me', par: 'FTA 서류는 운송과 동시에 진행',
     branches: [{ label: 'YES: 인보이스 내 수출자 문구로 FTA 적용', to: ['T15D', 'T15'] }, { label: 'NO: 별도 원산지증명서 필요', to: ['T12'] }],
     star: ['EU는 인보이스 내 수출자 문구로 FTA 적용 가능 / 그 외 국가는 별도 원산지증명서 서류 필요'], owner: '사업부(나)' },
-  { id: 'T12', title: 'DAFT CO 오류 확인 요청', phase: 3, lane: 'me', kind: 'ext', next: ['D3'], template: 'co', par: '운송과 병렬',
+  { id: 'T12', quick: { when: '본사 초안 COO 메일이 오면', to: 'SAMC 관세법인', what: '초안 CO + B/L(AWB)·INV·PL', how: '새 메일로 오류 확인 요청' }, title: 'DAFT CO 오류 확인 요청', phase: 3, lane: 'me', kind: 'ext', next: ['D3'], template: 'co', par: '운송과 병렬',
     trigger: '▣ FTA 서류 요청 → 글로벌이 DAFT CO 파일 전달',
     mailIn: '본사 출하 담당 · "Could you please review attached draft COO and confirm back?" + 초안 COO 첨부', prac: ['mailIn', 'checks', 'issue'],
     checks: ['품목, HS 코드, 수량이 인보이스와 같은지', '날짜와 서명란이 맞는지'],
@@ -139,17 +140,17 @@ export const TASKS: Task[] = [
   { id: 'D3', title: 'CO 수정사항이 있는가?', phase: 3, lane: 'samc',
     branches: [{ label: 'YES: 수정사항 안내', to: ['T13'] }, { label: 'NO: 문제없음(FTA 활용 가능) 안내', to: ['T13'] }],
     steps: ['관세법인이 내용 확인 후 수정사항 안내 또는 문제없음(FTA 활용 가능) 안내'], owner: 'SAMC 관세법인' },
-  { id: 'T13', title: '수정 및 원본 CO 발행 요청', phase: 3, lane: 'me', kind: 'hq', next: ['T14'],
+  { id: 'T13', quick: { when: 'SAMC가 초안 CO 확인 회신을 주면', to: '본사 출하 담당 (영어)', what: '수정 요청 또는 원본 발행 요청', how: '본사 초안 COO 메일에 전체 답장' }, title: '수정 및 원본 CO 발행 요청', phase: 3, lane: 'me', kind: 'hq', next: ['T14'],
     steps: ['글로벌에 수정 및 원본 CO 발행 요청'], owner: '사업부(나)', target: '글로벌(호주)', template: 'coReply',
     mailIn: 'SAMC 관세법인 · 초안 CO 확인 회신 (수정사항 또는 문제없음)', prac: ['mailIn'], raci: { me: 'R', hq: 'C' } },
   { id: 'T14', title: '원본 CO 발행', phase: 3, lane: 'hq', kind: 'hq', next: ['T14B'],
     steps: ['글로벌이 원본 CO 발행 후 전달'], owner: '글로벌(호주)', files: ['원본 CO'], raci: { hq: 'R', me: 'I' } },
-  { id: 'T14B', title: '원본 C/O 수취 · 관세법인 전달', phase: 3, lane: 'me', kind: 'ext', next: ['T16'],
+  { id: 'T14B', template: 'coOrig', quick: { when: '본사 원본 CO가 오면', to: 'SAMC 관세법인', what: '원본 CO', how: '통관 요청 메일 스레드에 회신하거나 새 메일로 전달' }, title: '원본 C/O 수취 · 관세법인 전달', phase: 3, lane: 'me', kind: 'ext', next: ['T16'],
     steps: ['원본 C/O 수취', 'SAMC 관세법인에 원본 CO 파일 전달'], files: ['원본 CO 파일'],
     owner: '사업부(나)', target: 'SAMC 관세법인', output: '관세법인에 원본 CO 전달 완료', raci: { me: 'R', samc: 'I' } },
 
   // 5. 입항·통관
-  { id: 'T15D', title: '특송사 통관정보 제출 메일 → 관세법인 전달', phase: 4, lane: 'me', kind: 'ext', modes: DHL, next: ['T15'],
+  { id: 'T15D', template: 'courierFwd', quick: { when: '특송사 통관정보 제출 메일이 오면', to: 'SAMC 관세법인', what: '특송사 메일 첨부 + 본사 INV·PL·CO', how: '특송사 메일을 전달, 같은 운송장 번호 서류인지 확인' }, title: '특송사 통관정보 제출 메일 → 관세법인 전달', phase: 4, lane: 'me', kind: 'ext', modes: DHL, next: ['T15'],
     trigger: 'DHL에서 "수입 화물 통관 정보 제출 요청" 메일 수취',
     mailIn: 'DHL·FedEx · "수입 (화물) 통관 정보 제출 요청/안내" (FedEx는 온라인 제출 창이 발송일부터 15일간 열림). 그 전에 본사가 "dispatched … invoice, packing list, AWB and COO" 메일로 운송장 번호를 보냄',
     checks: ['특송사 메일 첨부(운송장·인보이스)와 본사가 보낸 인보이스·PL·CO가 같은 운송장 번호의 서류인지', '특송사 메일이 다른 담당 앞으로 왔으면 전달받았는지'],
@@ -167,7 +168,7 @@ export const TASKS: Task[] = [
     branches: [{ label: '방법1: 도착스케줄 기준 사전 고지', to: ['T16'] }, { label: '방법2: 입항 후 진행', to: ['T16'] }],
     steps: ['방법1. 포워더에서 안내해준 도착스케줄 기준으로 관세법인 측에 통관신고 진행 예정일을 미리 고지', '방법2. 입항되면 관세법인 측에 통관신고 진행'],
     owner: '사업부(나)' },
-  { id: 'T16', title: '관세법인 통관 진행 요청', phase: 4, lane: 'me', kind: 'ext', next: ['T17'], template: 'customs',
+  { id: 'T16', quick: { when: '일양 도착 예정 안내를 받았을 때 또는 입항 확인 후', to: 'SAMC 통관담당 + 통관팀 공용 주소, 참조 사업지원실', what: 'HAWB 또는 B/L, PL, INV, FTA 건이면 원본 CO', how: '새 메일, 제목 [SJ] 헬렌_출발국_CTNS_PCS_운송방식_BL_N일 통관예정' }, title: '관세법인 통관 진행 요청', phase: 4, lane: 'me', kind: 'ext', next: ['T17'], template: 'customs',
     steps: ['관세법인에 통관신고 진행 메일 발송 (방법1 또는 방법2)'],
     mailIn: '일양 · 도착 예정 안내(방법1), 또는 UNI-PASS·트래커에서 입항 확인(방법2)',
     checks: ['첨부가 이 건의 서류인지: HAWB나 B/L, PL, 인보이스, FTA 적용 건이면 원본 CO', '제목이 실제 형식인지: [SJ] 헬렌_출발국_카톤수CTNS_수량PCS_운송방식_B/L번호_N일 통관예정', '본문에 FTA 적용 여부와 인코텀즈 조건(지금 건들은 FOB)을 적었는지', '받는 사람: 관세법인 통관담당과 통관팀 공용 주소, 참조: 사업지원실'],
@@ -177,7 +178,7 @@ export const TASKS: Task[] = [
     star: ['메일 전달 시 사업지원실 참조 요청: 최종 선적서류 취합을 위해 필요합니다. 다른 소통 시에는 별도로 전달하셔도 됩니다.'],
     owner: '사업부(나)', target: 'SAMC 관세법인 (통관담당)', collab: '사업지원실 (메일 참조)', mail: 'SAMC 관세법인 통관담당 (연락처 탭), 참조: 사업지원실',
     raci: { me: 'R', samc: 'C', acct: 'I' } },
-  { id: 'T17', title: '수입통관신고 · 필증 발행', phase: 4, lane: 'samc', kind: 'ext', next: ['T18', 'G1', 'I1'],
+  { id: 'T17', quick: { when: 'SAMC가 검사·검역 또는 서류 재확인을 안내하면', to: 'SAMC 관세법인 (서류가 없으면 본사)', what: '맞는 선적서류 다시 + 바뀐 일정 확인', how: 'SAMC 메일에 전체 답장' }, title: '수입통관신고 · 필증 발행', phase: 4, lane: 'samc', kind: 'ext', next: ['T18', 'G1', 'I1'],
     steps: ['관세법인이 수입통관신고', '전달파일: 관세법인 청구서, 수입신고필증, 납부영수증'],
     files: ['관세법인 청구서', '수입신고필증', '납부영수증'], owner: 'SAMC 관세법인', target: '사업부(나), 사업지원실',
     mailIn: 'SAMC 관세법인 · 청구서·수입신고필증·납부영수증 / 이슈 때 "관리대상화물 지정, 세관검사장 반입, 식물검역 예정" 또는 "선적서류 재확인 부탁"',
@@ -195,7 +196,7 @@ export const TASKS: Task[] = [
     steps: ['바잉 마스터파일 "입고서류" 탭 1) 인보이스 등록 엑셀을 인보이스마다 하나씩 저장 (ERP 등록용, 물류에는 보내지 않음)', '2) 택파일을 B/L 단위로 저장하고, 별도 시트에 입고 마스터파일의 해당 차수 내용 복사', '3) 출고 스케쥴 표 준비 (롯데 메일 본문용)'],
     checks: ['더스트백·GWP 등 상품이 아닌 것은 인보이스 엑셀에서 뺐는지', '인보이스 엑셀 금액 합계가 인보이스와 같은지'],
     owner: '사업부(나)', files: ['인보이스 등록 엑셀', '택발행파일', '출고 스케쥴'], store: '시즌 폴더 안 차수 폴더', raci: { me: 'R' } },
-  { id: 'I2', title: '롯데물류 입고서류 공유 메일', phase: 5, lane: 'me', kind: 'ext', modes: FWD, next: ['T19'], template: 'lotte', prac: true,
+  { id: 'I2', quick: { when: '통관 진행 중, 물류 예상 입고일이 정해지면', to: '롯데물류 (GWP·더스트백 있으면 담당 추가)', what: '인보이스, PL, B/L 원본, 택발행파일 + 출고 스케쥴 표·트래커 캡처', how: '새 메일, 제목 [시즌] [차수] 입고서류 (B/L) // …' }, title: '롯데물류 입고서류 공유 메일', phase: 5, lane: 'me', kind: 'ext', modes: FWD, next: ['T19'], template: 'lotte', prac: true,
     steps: ['롯데물류에 메일: 인보이스, PL, B/L 원본, 택발행파일 첨부', '본문에 출고 스케쥴 표와, 해당 차수에 빨간 네모를 친 트래커 캡처', 'GWP가 같이 오면 GWP 담당, 더스트백이 같이 오면 더스트백 담당을 받는 사람에 추가하고 더스트백 코드·수량은 별도 표로'],
     checks: ['제목 형식: [시즌] [차수] 입고서류 ([B/L 번호]) // [선적국] [운송방식] [카톤수]ctns, [수량]pcs // [비고]', '트래커 캡처에 빨간 네모를 쳤는지', 'GWP·더스트백 담당을 추가했는지 (연락처 탭)'],
     owner: '사업부(나)', target: '롯데글로벌로지스(물류)', files: ['INV', 'PL', 'B/L 원본', '택발행파일', '트래커 캡처'], done: '롯데에 입고서류 메일을 보냄', raci: { me: 'R', lotte: 'I' } },
@@ -207,7 +208,7 @@ export const TASKS: Task[] = [
     star: ['수입신고필증이 발행되면 운송 가능 상태'], steps: ['수입신고필증 발행 여부 확인'], owner: '사업부(나)', raci: { me: 'R' } },
   { id: 'T19', title: '창고입고일 조율', phase: 5, lane: 'lotte', kind: 'ext', modes: FWD, next: ['T20'],
     steps: ['롯데물류와 창고입고일 조율'], owner: '롯데물류', collab: '사업부(나)', raci: { lotte: 'R', me: 'C' }, est: ['collab'] },
-  { id: 'T20', title: '조율된 창고입고일 안내 (이천(사무실) 입고일정)', phase: 5, lane: 'me', kind: 'ext', modes: FWD, next: ['T21'], template: 'inbound',
+  { id: 'T20', quick: { when: '롯데와 창고 입고일이 정해지면', to: '일양 담당', what: '창고 입고일 안내', how: '일양 메일 스레드에 회신' }, title: '조율된 창고입고일 안내 (이천(사무실) 입고일정)', phase: 5, lane: 'me', kind: 'ext', modes: FWD, next: ['T21'], template: 'inbound',
     steps: ['조율된 창고입고일을 일양 포워더에 안내'], owner: '사업부(나)', target: '일양 익스프레스(포워더)', raci: { me: 'R', fwd: 'I' },
     mailIn: '롯데물류 · 창고 입고일 조율 회신', prac: ['mailIn'] },
   { id: 'T21', title: '물류창고로 이송', phase: 5, lane: 'fwd', kind: 'ext', modes: FWD, next: ['T22'],
@@ -218,7 +219,7 @@ export const TASKS: Task[] = [
     checks: ['배차 메일이 없으면 예상 입고일이 지난 뒤 ERP에서 입고 처리 여부 확인 (배차 메일에 참조가 빠질 때가 있음)', '트래커 상태를 "입고 완료"로'],
     done: '실제 물류 입고가 끝났고, 차수 폴더에 인보이스·B/L·PL·인보이스 엑셀·택발행파일이 다 있음',
     issue: '배차 메일만 기다리다 입고 완료 표시를 늦게 하는 것', prac: ['mailIn', 'checks', 'done', 'issue'] },
-  { id: 'T21D', title: '특송사 메일 답장 · 배송 요청', phase: 5, lane: 'me', kind: 'ext', modes: DHL, next: ['T24D'], template: 'dhl',
+  { id: 'T21D', quick: { when: '수입신고필증이 나오면', to: '특송사(DHL·FedEx), 참조 사업지원실', what: '수입신고필증 + 운송장 주소로 배송 요청', how: '특송사 통관정보 메일에 답장' }, title: '특송사 메일 답장 · 배송 요청', phase: 5, lane: 'me', kind: 'ext', modes: DHL, next: ['T24D'], template: 'dhl',
     steps: ['특송사(DHL·FedEx) 통관정보 메일에 답장: 수입신고필증을 전달하면서 운송장의 주소로 배송 요청'],
     done: '배송이 끝났고 사업지원실이 운송료를 확인할 수 있게 참조가 들어감', prac: ['done'],
     star: ['메일 전달 시 사업지원실 참조 요청: 별도의 운송청구서를 전달하지 않기 때문에 운송 후 운송료 조회 자료로 활용'],
@@ -241,6 +242,24 @@ export const MY_TURN: Record<string, { what: string; ids: string[] }> = {
   '운송 중': { what: '트래커 날짜 갱신, 도착 예정이면 통관 요청', ids: ['T10', 'T16', 'T15D'] },
   '통관 중': { what: '통관 이슈 대응, 입고서류·롯데 메일·ERP 등록', ids: ['T17', 'I1', 'I2', 'I3', 'T21D'] },
 };
+
+// 차수 딱지 위치: 진행 상태 + 체크(호주서류·물류공유·전산등록) + 관세청 통관 상태로 지금 그 건이 있는 업무 카드를 고름
+export interface ShipPos { status: string; ship_mode: string | null; chk_docs_au: boolean; chk_erp: boolean; chk_logistics_shared: boolean }
+export function whereNow(s: ShipPos, cscl: string | null | undefined): string | null {
+  const courier = s.ship_mode === 'DHL';
+  const cleared = !!cscl && /수리|반출/.test(cscl);   // 수입신고수리·반출신고 = 통관 끝
+  switch (s.status) {
+    case '선적 예정': return s.chk_docs_au ? (courier ? 'T08D' : 'T08') : 'P01';
+    case '부킹 대기': return courier ? 'T08D' : 'T08';
+    case '부킹 완료': return courier ? 'T15D' : 'T11';
+    case '운송 중': return courier ? 'T15D' : s.chk_docs_au ? 'T10' : 'T11';
+    case '통관 중':
+      if (courier) return cleared ? 'T21D' : 'T17';
+      if (!cleared) return 'T17';
+      return !s.chk_logistics_shared ? 'I2' : !s.chk_erp ? 'I3' : 'T22';
+    default: return null;
+  }
+}
 
 // 선적 관리 앱 진행 상태와 연결 (흐름 화면 상단 현황)
 export const STATUS_PHASE: Record<string, number[]> = {
@@ -267,6 +286,10 @@ export const TEMPLATES: Record<string, { title: string; to: string; cc?: string;
     body: 'Hi (name),\n\nThanks for the draft COO. Our customs broker has checked it, and (it looks good, so please go ahead and issue the original / please correct the following: …).\nPlease share the original once it\'s issued.\n\nBest regards,\n(이름)' },
   customsIssue: { prac: true, rcpt: [{ org: SAMC, role: '통관담당' }], title: '통관 서류 재전달 (이슈 대응)', to: '관세법인 안내 메일에 전체 답장', subject: 'RE: (관세법인 메일 제목 그대로)',
     body: '(직함)님 안녕하세요.\n확인 감사합니다.\n\n(AWB/B/L 번호) 건 선적서류 다시 전달드립니다.\n일정 업데이트되면 공유 부탁드립니다.\n\n첨부: (AWB 또는 B/L, INV, PL, CO)\n\n감사합니다.' },
+  coOrig: { prac: true, rcpt: [{ org: SAMC, role: '통관담당' }], title: '원본 CO 전달 (관세법인)', to: 'SAMC 관세법인 통관담당', subject: '[SJ] 헬렌_(출발국)_(B/L 또는 AWB 번호)_원본 CO 전달',
+    body: '안녕하세요 (직함)님.\n헬렌 브랜드 (출발국) 출발 (B/L 또는 AWB 번호) 건 원본 원산지증명서 전달드립니다.\nFTA 적용으로 통관 부탁드립니다.\n\n첨부: 원본 CO\n\n감사합니다.' },
+  courierFwd: { prac: true, rcpt: [{ org: SAMC, role: '통관담당' }], title: '특송 통관정보 → 관세법인 전달', to: 'SAMC 관세법인 통관담당 (특송사 메일 전달)', cc: '사업지원실', subject: 'FW: (특송사 메일 제목 그대로)',
+    body: '안녕하세요 (직함)님.\n헬렌 브랜드 (출발국) 출발 (DHL/FedEx) 특송 건 (운송장 번호) 통관 정보 제출 메일 전달드립니다.\nFTA (적용/미적용)이며 (FOB) 조건입니다.\n\n통관 후 수입신고필증 전달 부탁드립니다.\n\n첨부: 특송사 메일 첨부, INV, PL, (CO)\n\n감사합니다.' },
   lotte: { prac: true, title: '롯데물류 입고서류 공유', to: '롯데글로벌로지스 물류 담당 (+ GWP·더스트백 담당, 해당 시)', subject: '(시즌) (차수) 입고서류 ((B/L 번호)) // (선적국) (운송방식) (카톤수)ctns, (수량)pcs // (비고)',
     body: '안녕하세요.\n헬렌카민스키 (이름)입니다.\n\n아래 차수 입고서류 공유드립니다.\n\n(출고 스케쥴 표)\n(트래커 캡처: 해당 차수 빨간 네모)\n\n첨부: 인보이스, PL, B/L 원본, 택발행파일\n\n감사합니다.' },
   hs: { rcpt: [{ org: SAMC, role: 'HS 코드문의' }], title: 'HS CODE 확인 요청', to: 'SAMC 관세법인 HS 코드문의 담당', subject: '[헬렌] HS CODE 확인 요청 - (시즌/오더명)',
