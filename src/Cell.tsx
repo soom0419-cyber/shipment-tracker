@@ -259,7 +259,7 @@ function LinkPop({ links, canEdit, put, label, title }: { links: string[]; canEd
   return (
     <div className="mail" ref={box}>
       <button className={`mini ${links.length ? '' : 'no-link'}`} disabled={!links.length && !canEdit} onClick={() => setOpen(!open)}
-        title={links.length ? `${title} 메일 ${links.length}개` : `${title} 메일 추가`}>{label}{links.length > 1 ? ` ${links.length}` : ''}</button>
+        title={links.length ? `${title} 메일 ${links.length}개` : `${title} 메일 추가`}><span className="lk-icon">{label}</span>{links.length > 1 ? ` ${links.length}` : ''}</button>
       {open && (
         <div className="pop">
           {links.map((u, i) => (

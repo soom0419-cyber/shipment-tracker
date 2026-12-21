@@ -540,5 +540,7 @@ button.g-ship.on { outline: 2px solid var(--accent); outline-offset: 1px; }
 .check-pair .mail .mini { padding: 0 4px; min-width: 0; font-size: 11px; }
 .grid td.check-cell .pop { left: auto; right: 0; }
 /* 체크칸 링크 버튼: 링크 있으면 검정, 없으면 회색 */
-.check-pair .mail .mini { filter: grayscale(1) brightness(0); }
-.check-pair .mail .mini.no-link { filter: grayscale(1); opacity: .35; border-style: solid; }
+.check-pair .mail .mini { color: #111; border-color: #111; }
+.check-pair .mail .mini .lk-icon { filter: grayscale(1) brightness(0); }
+.check-pair .mail .mini.no-link { color: var(--text-3); border-color: var(--border, #ddd); border-style: solid; }
+.check-pair .mail .mini.no-link .lk-icon { filter: grayscale(1); opacity: .35; }
