@@ -390,7 +390,7 @@ export function Tracker({ name, onRename }: { name: string; onRename: () => void
               {COLUMNS.map((c) => (
                 <th key={c.key} className={`${c.sticky ? 'sticky' : ''} ${c.key === LAST_STICKY ? 'sticky-last' : ''} ${c.right ? 'r' : ''}`} style={c.sticky ? { left: stickyLeft(c.key) } : undefined}
                   onClick={() => setSort({ key: c.key, asc: sort.key === c.key ? !sort.asc : true })}>
-                  {c.label}{sort.key === c.key ? (sort.asc ? ' ▲' : ' ▼') : ''}
+                  {c.label.endsWith('(협의)') ? <>{c.label.slice(0, -4)}<span className="danger-text">(협의)</span></> : c.label}{sort.key === c.key ? (sort.asc ? ' ▲' : ' ▼') : ''}
                 </th>
               ))}
             </tr>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Col } from './columns';
-import { LAST_STICKY, shipModeParts, splitShipMode, stickyLeft, exceptionName, fmtAgo, fmtDate, fmtInt, isUrl, parseInput, toInput } from './columns';
+import { LAST_STICKY, shipModeParts, splitShipMode, stickyLeft, exceptionName, fmtAgo, fmtDate, fmtInt, isAutoLogistics, isUrl, parseInput, toInput } from './columns';
 import type { Candidate } from './delay';
 import { etaMissing } from './delay';
 import { ko } from './ko';
@@ -96,7 +96,7 @@ export function Display({ col, s, ex, dupNo, row }: DisplayProps) {
     case 'etd': return s.etd ? <span className={cand?.stage === 'ETD' ? 'warn-text' : ''}>{fmtDate(s.etd)}</span> : <span className="muted">미입력</span>;
     case 'eta': return s.eta ? <span className={cand?.stage === 'ETA' ? 'warn-text' : ''}>{fmtDate(s.eta)}</span>
       : etaMissing(s) ? <span className="warn-text">미입력</span> : null;
-    case 'logistics_eta': return <>{fmtDate(s.logistics_eta)}</>;
+    case 'logistics_eta': return s.logistics_eta ? <span className={isAutoLogistics(s.eta, s.logistics_eta) ? '' : 'danger-text'} title={isAutoLogistics(s.eta, s.logistics_eta) ? '자동값: 입항 예정일 + 5일' : '직접 수정한 날짜'}>{fmtDate(s.logistics_eta)}</span> : null;
     case 'inbound_date': return <>{fmtDate(s.inbound_date)}</>;
     case 'cartons': return <>{fmtInt(s.cartons)}</>;
     case 'pcs': return <>{fmtInt(s.pcs)}</>;

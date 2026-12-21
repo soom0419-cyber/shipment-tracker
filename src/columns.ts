@@ -83,6 +83,13 @@ export function colVars(areaWidth: number): Record<string, string> {
 
 // ── 표시 형식 ──
 export const fmtDate = (d: string | null) => (d ? d.replaceAll('-', '.') : '');
+// 물류 입고일 (협의)가 자동값(입항 예정일 + 5일) 그대로인지
+export function isAutoLogistics(eta: string | null, logi: string | null) {
+  if (!eta || !logi) return false;
+  const t = new Date(eta.slice(0, 10) + 'T00:00:00Z');
+  t.setUTCDate(t.getUTCDate() + 5);
+  return t.toISOString().slice(0, 10) === logi.slice(0, 10);
+}
 export const fmtInt = (n: number | null) => (n == null ? '' : n.toLocaleString('en-US'));
 
 export function fmtAgo(iso: string, now = Date.now()) {
