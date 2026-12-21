@@ -521,3 +521,7 @@ button.g-mail { color: #0c447c; text-decoration: underline; padding: 0; border: 
 .g-ref { display: grid; gap: 12px; }
 .g-ref h3 { margin: 8px 0 0; font-size: 15px; }
 .g-contacts tr.flash td, h3.flash { background: #fff4dc; transition: background .3s; }
+.g-tag.prac { background: #e1f5ee; color: #085041; border: 1px solid #1d9e75; }
+.g-now button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.g-mine { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; display: grid; gap: 6px; }
+.g-mine .g-table tbody th { width: auto; }

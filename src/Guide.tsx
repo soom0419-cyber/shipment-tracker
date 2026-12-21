@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { listContacts, type Contact } from './api';
 import { ContactsTab, TermsTab } from './GuideRef';
-import { KIND, LANES, MODE_LABEL, PHASES, STATUS_PHASE, TASKS, TEMPLATES, type Kind, type LaneId, type Mode, type Task } from './guideTasks';
+import { KIND, LANES, MODE_LABEL, MY_TURN, PHASES, STATUS_PHASE, TASKS, TEMPLATES, type Kind, type LaneId, type Mode, type Task } from './guideTasks';
 import { STATUS_TONE } from './Cell';
 import { STATUSES, type Shipment } from './types';
 
@@ -12,9 +12,11 @@ type Tab = keyof typeof TABS;
 const NEED = '확인 필요';
 const laneName = (id: LaneId, m: Mode) => LANES.find((l) => l.id === id)!.label(m);
 const isDec = (t: Task) => !!t.branches;
+const isPrac = (t: Task, k: keyof Task) => t.prac === true || !!t.prac?.includes(k);
+const PRAC = <span className="g-tag prac" title="엑셀에는 없고 실제 선적 메일 흐름에서 확인해 보강한 내용">실무</span>;
 const inMode = (m: Mode, t: Task) => !t.modes || t.modes.includes(m);
 const shipInMode = (m: Mode, s: Shipment) => (m === 'dhl' ? s.ship_mode === 'DHL' : s.ship_mode !== 'DHL');
-const text = (t: Task) => [t.id, t.title, t.owner, t.target, t.collab, t.mail, ...(t.steps ?? []), ...(t.star ?? []), ...(t.files ?? []), ...(t.checks ?? [])].join(' ').toLowerCase();
+const text = (t: Task) => [t.id, t.title, t.owner, t.target, t.collab, t.mail, t.mailIn, t.purpose, t.issue, t.done, ...(t.steps ?? []), ...(t.star ?? []), ...(t.files ?? []), ...(t.checks ?? [])].join(' ').toLowerCase();
 
 // 화살표 대상: next 는 보이는 것 전부, 분기는 각 가지에서 보이는 첫 업무
 function targets(t: Task, vis: Map<string, Task>): string[] {
@@ -82,7 +84,7 @@ export function Guide({ rows }: { rows: Shipment[] }) {
         <span className="g-k k-dec">◇ 의사결정</span>
         {kinds.length > 0 && <button className="link small" onClick={() => setKinds([])}>필터 해제</button>}
         <span className="grow" />
-        <span className="g-legend-note"><span className="g-tag est">추정</span> 엑셀에서 추론한 내용 · <span className="g-tag need">{NEED}</span> 엑셀에 없는 내용</span>
+        <span className="g-legend-note">{PRAC} 실제 메일 흐름으로 보강 · <span className="g-tag est">추정</span> 엑셀에서 추론한 내용 · <span className="g-tag need">{NEED}</span> 엑셀에 없는 내용 · ✉ 시작 메일 있음</span>
       </div>
       <nav className="g-tabs">{(Object.keys(TABS) as Tab[]).map((t, i) => <a key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{'①②'[i]} {TABS[t]}</a>)}</nav>
 
@@ -131,12 +133,33 @@ function Workflow({ mode, vis, hit, done, rows, sel, onOpen }: { mode: Mode; vis
   }, [vis]);
 
   const count = (st: string) => rows.filter((s) => s.status === st && shipInMode(mode, s)).length;
+  const [mine, setMine] = useState(false);
+  const turn = rows.filter((s) => shipInMode(mode, s) && MY_TURN[s.status]);
   return (
     <div className="g-wf-page">
       <div className="g-now">
         <span className="muted small">선적 관리 현황 ({MODE_LABEL[mode]})</span>
         {STATUSES.map((st) => <span key={st} className={`badge ${STATUS_TONE[st]}`} title={`업무 단계: ${STATUS_PHASE[st].map((p) => PHASES[p]).join(', ')}`}>{st} {count(st)}</span>)}
+        <button className={`mini ${mine ? 'on' : ''}`} onClick={() => setMine(!mine)}>{mine ? '내 차례 닫기' : `지금 내 차례인 건 ${turn.length}`}</button>
       </div>
+      {mine && (
+        <div className="g-mine">
+          {turn.length ? (
+            <table className="g-table">
+              <thead><tr><th>선적</th><th>진행 상태</th><th>지금 내 할 일</th><th>업무 카드</th></tr></thead>
+              <tbody>{turn.map((s) => (
+                <tr key={s.id}>
+                  <td><b>{s.shipment_no}</b> <span className="muted small">{[s.origin_country, s.ship_mode, s.bl_awb_no].filter(Boolean).join(' · ')}</span></td>
+                  <td><span className={`badge ${STATUS_TONE[s.status]}`}>{s.status}</span></td>
+                  <td>{MY_TURN[s.status].what}</td>
+                  <td className="g-links">{MY_TURN[s.status].ids.filter((id) => vis.has(id)).map((id) => <a key={id} onClick={() => onOpen(id)}><span className="g-id">{id}</span> {vis.get(id)!.title}</a>)}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          ) : <p className="muted small">지금 {MODE_LABEL[mode]} 중 내 차례인 진행 건이 없습니다.</p>}
+          <p className="muted small">진행 상태 기준으로 다음 내 할 일을 보여 줍니다. 입고 완료 건은 빠집니다. 실제 메일에서 이미 처리했으면 선적 목록에서 상태를 바꿔 주세요.</p>
+        </div>
+      )}
       <div className="g-wf-scroll">
         <div className="g-wf" ref={box}>
           <svg className="g-arrows" aria-hidden="true">
@@ -153,7 +176,7 @@ function Workflow({ mode, vis, hit, done, rows, sel, onOpen }: { mode: Mode; vis
                   {[...vis.values()].filter((t) => t.lane === l.id && t.phase === pi).map((t) => (
                     <button key={t.id} data-id={t.id} onClick={() => onOpen(t.id)}
                       className={`g-card ${isDec(t) ? 'dec' : `k-${t.kind}`} ${hit(t) ? '' : 'dim'} ${done[t.id] ? 'done' : ''} ${sel === t.id ? 'sel' : ''}`}>
-                      <span className="g-id">{t.id}{done[t.id] && ' ✓'}</span>
+                      <span className="g-id">{t.id}{t.mailIn && ' ✉'}{done[t.id] && ' ✓'}</span>
                       <b>{isDec(t) ? '◇ ' : ''}{t.title}</b>
                       {t.branches && <span className="g-br">{t.branches.map((b) => <em key={b.label}>{b.label.split(':')[0]}</em>)}</span>}
                       {t.par && <span className="g-par">∥ {t.par}</span>}
@@ -172,7 +195,7 @@ function Workflow({ mode, vis, hit, done, rows, sel, onOpen }: { mode: Mode; vis
 
 // ── 업무 상세 패널 ──
 const Val = ({ t, k, v }: { t: Task; k: keyof Task; v?: string | string[] }) => {
-  const est = t.est?.includes(k) && <span className="g-tag est">추정</span>;
+  const est = <>{t.est?.includes(k) && <span className="g-tag est">추정</span>}{isPrac(t, k) && PRAC}</>;
   if (v == null || (Array.isArray(v) && !v.length)) return <span className="g-tag need">{NEED}</span>;
   return Array.isArray(v) ? <>{est}<ul className="g-sub">{v.map((x) => <li key={x}>{x}</li>)}</ul></> : <>{v} {est}</>;
 };
@@ -181,13 +204,14 @@ function Detail({ mode, vis, t, setSel, pre, done, toggle, onContact }: { mode: 
   const link = (ids: string[]) => (ids.length ? <span className="g-links">{ids.map((id) => <a key={id} onClick={() => setSel(id)}><span className="g-id">{id}</span> {vis.get(id)!.title}</a>)}</span> : <span className="muted">없음</span>);
   const tpl = t.template ? TEMPLATES[t.template] : undefined;
   const rows: [string, React.ReactNode][] = [
+    ...(t.mailIn ? [['✉ 이 메일이 오면 시작', <Val t={t} k="mailIn" v={t.mailIn} />] as [string, React.ReactNode]] : []),
     ['업무 목적', <Val t={t} k="purpose" v={t.purpose} />],
     ['시작 조건 (Trigger)', pre.get(t.id)?.length && !t.trigger ? <>선행 업무 완료 <span className="g-tag est">추정</span></> : <Val t={t} k="trigger" v={t.trigger} />],
-    ['진행 시점', <>{t.phase + 1}단계 · {PHASES[t.phase]}{t.par && <> · ∥ {t.par}</>}</>],
+    ['진행 시점', <>{t.phase + 1}단계 · {PHASES[t.phase]}{t.par && <> · ∥ {t.par}</>}{t.timing && <> · {t.timing}</>}</>],
     ['선행 업무', link(pre.get(t.id) ?? [])],
     ['후속 업무', t.branches ? <div>{t.branches.map((b) => <div key={b.label}>{b.label} → {link(b.to.filter((id) => vis.has(id)).slice(0, 1))}</div>)}</div> : link(t.next?.filter((id) => vis.has(id)) ?? [])],
-    ['세부 실행 절차', t.steps ? <ol className="g-sub">{t.steps.map((s) => <li key={s}>{s}</li>)}</ol> : <Val t={t} k="steps" />],
-    ['★ 주의', t.star ? <div className="g-star">{t.star.map((s) => <div key={s}>★ {s}</div>)}</div> : <span className="muted">없음</span>],
+    ['세부 실행 절차', t.steps ? <>{isPrac(t, 'steps') && PRAC}<ol className="g-sub">{t.steps.map((s) => <li key={s}>{s}</li>)}</ol></> : <Val t={t} k="steps" />],
+    ['★ 주의', t.star ? <div className="g-star">{isPrac(t, 'star') && PRAC}{t.star.map((s) => <div key={s}>★ {s}</div>)}</div> : <span className="muted">없음</span>],
     ['담당자', <Val t={t} k="owner" v={t.owner} />],
     ['요청 대상', <Val t={t} k="target" v={t.target} />],
     ['협업 부서', <Val t={t} k="collab" v={t.collab} />],
@@ -216,7 +240,7 @@ function Detail({ mode, vis, t, setSel, pre, done, toggle, onContact }: { mode: 
       <table className="g-table g-mtable"><tbody>{rows.map(([label, v]) => <tr key={label}><th>{label}</th><td>{v}</td></tr>)}</tbody></table>
       {tpl && (
         <details className="g-tpl" open>
-          <summary>관련 이메일 템플릿: {tpl.title} <span className="g-tag est">초안·추정</span></summary>
+          <summary>관련 이메일 템플릿: {tpl.title} {tpl.prac ? PRAC : <span className="g-tag est">초안·추정</span>}</summary>
           <Template id={t.template!} onContact={onContact} />
         </details>
       )}
@@ -263,7 +287,7 @@ function Template({ id, onContact }: { id: string; onContact: (cid?: number) => 
 const SCOPE: { lane: LaneId; scope: string; est?: boolean }[] = [
   { lane: 'hq', scope: '시즌오더 물량 소통·오더마감, 생산스케줄·출하 가능일, 출발지 정보·INV/PL, DAFT CO·원본 CO 발행. 본사 담당자별 담당 업무는 ' + NEED },
   { lane: 'samc', scope: '통관담당: 수입통관신고 / HS 코드문의: HS CODE 회신 / 원산지증명서 오류 확인' },
-  { lane: 'fwd', scope: '일양: 해상·항공 부킹, B/L·최종 스케줄, 물류창고 이송, 포워더 청구서 / DHL: 통관정보 제출 요청 메일, 배송' },
+  { lane: 'fwd', scope: '일양: [신규부킹] 진행 여부 문의, 해상·항공 부킹, 적하보험(인보이스 요청), B/L·최종 스케줄, 선적 진행리스트 업데이트, 물류창고 이송, 포워더 청구서 / DHL·FedEx: 통관정보 제출 요청 메일, 배송' },
   { lane: 'lotte', scope: '창고입고일 조율, 최종 배차시간·배차차량번호·기사님 연락처. 재고양수도 진행(SJ그룹 → SJ키즈)' },
   { lane: 'acct', scope: '관부가세·관세법인·포워더·DHL 운송료 지급전표. 최종 선적서류 취합(메일 참조 요청)' },
 ];
@@ -282,9 +306,9 @@ function Reference({ mode, vis, onOpen, onContact }: { mode: Mode; vis: Map<stri
         <tbody>{[...files].map(([f, ids]) => (
           <tr key={f}><td>📎 {f}</td><td className="g-links">{ids.map((id) => <a key={id} onClick={() => onOpen(id)}>{id}</a>)}</td><td><span className="g-tag need">{NEED}</span></td></tr>
         ))}</tbody></table>
-      <h3>자주 쓰는 이메일 템플릿 <span className="g-tag est">초안·추정</span></h3>
-      <p className="muted small">엑셀에는 메일 문구가 없습니다. 엑셀의 전달 파일·요청 내용으로 만든 초안이므로 실제 쓰던 문구로 바꿔 주세요.</p>
-      <div className="g-tpls">{Object.entries(TEMPLATES).map(([id, t]) => <section key={id} className="g-stage"><b>{t.title}</b><Template id={id} onContact={onContact} /></section>)}</div>
+      <h3>자주 쓰는 이메일 템플릿</h3>
+      <p className="muted small">{PRAC} 표시는 실제 주고받은 메일 형식을 따른 템플릿입니다. <span className="g-tag est">초안·추정</span> 표시는 엑셀의 전달 파일·요청 내용으로 만든 초안이므로 실제 쓰던 문구로 바꿔 주세요. ( ) 안은 그때그때 채우는 자리입니다.</p>
+      <div className="g-tpls">{Object.entries(TEMPLATES).map(([id, t]) => <section key={id} className="g-stage"><b>{t.title} {t.prac ? PRAC : <span className="g-tag est">초안·추정</span>}</b><Template id={id} onContact={onContact} /></section>)}</div>
       <h3>용어 정리 · 인코텀즈 · 업무 사이트</h3>
       <TermsTab />
     </div>
