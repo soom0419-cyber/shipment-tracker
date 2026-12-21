@@ -536,6 +536,6 @@ button.g-ship.on { outline: 2px solid var(--accent); outline-offset: 1px; }
 .g-quick tbody th { width: 80px; }
 .g-more summary { cursor: pointer; font-size: 13px; color: var(--text-2); }
 .g-mine .g-links a.on { font-weight: 700; }
-.check-pair { display: flex; align-items: center; justify-content: center; gap: 2px; }
+.check-pair { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
 .check-pair .mail .mini { padding: 0 4px; min-width: 0; font-size: 11px; }
 .grid td.check-cell .pop { left: auto; right: 0; }
