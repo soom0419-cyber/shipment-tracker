@@ -16,6 +16,9 @@ const isPrac = (t: Task, k: keyof Task) => t.prac === true || !!t.prac?.includes
 const PRAC = <span className="g-tag prac" title="엑셀에는 없고 실제 선적 메일 흐름에서 확인해 보강한 내용">실무</span>;
 const inMode = (m: Mode, t: Task) => !t.modes || t.modes.includes(m);
 const shipInMode = (m: Mode, s: Shipment) => (m === 'dhl' ? s.ship_mode === 'DHL' : s.ship_mode !== 'DHL');
+// 이 선적에서 지금 내가 할 업무 카드 (진행 상태 기준, 지금 보기에 있는 것만)
+const turnIds = (s: Shipment, vis: Map<string, Task>) => (MY_TURN[s.status]?.ids ?? []).filter((id) => vis.has(id));
+const shipLabel = (s: Shipment) => [s.shipment_no, s.ship_mode === 'DHL' ? '특송' : s.ship_mode].filter(Boolean).join(' ');
 const text = (t: Task) => [t.id, t.title, t.owner, t.target, t.collab, t.mail, t.mailIn, t.purpose, t.issue, t.done, ...(t.steps ?? []), ...(t.star ?? []), ...(t.files ?? []), ...(t.checks ?? [])].join(' ').toLowerCase();
 
 // 화살표 대상: next 는 보이는 것 전부, 분기는 각 가지에서 보이는 첫 업무
@@ -40,6 +43,7 @@ export function Guide({ rows }: { rows: Shipment[] }) {
   const [q, setQ] = useState('');
   const [kinds, setKinds] = useState<Kind[]>([]);
   const [sel, setSel] = useState<string | null>(null);
+  const [ship, setShip] = useState<string | null>(null);   // 흐름도에서 고른 선적(차수 딱지)
   const { done, toggle, reset } = useChecks(mode);
 
   const vis = useMemo(() => new Map(TASKS.filter((t) => inMode(mode, t)).map((t) => [t.id, t])), [mode]);
@@ -90,8 +94,10 @@ export function Guide({ rows }: { rows: Shipment[] }) {
 
       {tab === 'wf' && (
         <div className={`g-wf-wrap ${cur ? 'has-detail' : ''}`}>
-          <Workflow mode={mode} vis={vis} hit={hit} done={done} rows={rows} sel={cur} onOpen={(id) => setSel(id === cur ? null : id)} />
-          {cur && <Detail mode={mode} vis={vis} t={vis.get(cur)!} setSel={setSel} pre={pre} done={done} toggle={toggle} onContact={goContact} />}
+          <Workflow mode={mode} vis={vis} hit={hit} done={done} rows={rows} sel={cur} onOpen={(id) => setSel(id === cur ? null : id)}
+            ship={ship} onShip={(s, id) => { if (ship === s) { setShip(null); return; } setShip(s); setSel(id); }} />
+          {cur && <Detail mode={mode} vis={vis} t={vis.get(cur)!} setSel={setSel} pre={pre} done={done} toggle={toggle} onContact={goContact}
+            ship={rows.find((s) => s.id === ship)} onShipClose={() => setShip(null)} />}
         </div>
       )}
       {tab === 'ref' && <Reference mode={mode} vis={vis} onOpen={open} onContact={goContact} />}
@@ -100,7 +106,7 @@ export function Guide({ rows }: { rows: Shipment[] }) {
 }
 
 // ── ① MASTER WORKFLOW: 세로 = 단계(시간, 위→아래), 가로 = 담당 열. 화살표는 카드 위치를 재서 SVG로 그림 ──
-function Workflow({ mode, vis, hit, done, rows, sel, onOpen }: { mode: Mode; vis: Map<string, Task>; hit: (t: Task) => boolean; done: Record<string, boolean>; rows: Shipment[]; sel: string | null; onOpen: (id: string) => void }) {
+function Workflow({ mode, vis, hit, done, rows, sel, onOpen, ship, onShip }: { mode: Mode; vis: Map<string, Task>; hit: (t: Task) => boolean; done: Record<string, boolean>; rows: Shipment[]; sel: string | null; onOpen: (id: string) => void; ship: string | null; onShip: (shipId: string, taskId: string) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const [paths, setPaths] = useState<{ d: string; hand: boolean }[]>([]);
   useLayoutEffect(() => {
@@ -135,6 +141,11 @@ function Workflow({ mode, vis, hit, done, rows, sel, onOpen }: { mode: Mode; vis
   const count = (st: string) => rows.filter((s) => s.status === st && shipInMode(mode, s)).length;
   const [mine, setMine] = useState(false);
   const turn = rows.filter((s) => shipInMode(mode, s) && MY_TURN[s.status]);
+  // 차수 딱지: 진행 중 선적을 지금 내 할 일 첫 카드가 있는 단계 줄에 표시
+  const chips = new Map<number, Shipment[]>();
+  for (const s of turn) { const id = turnIds(s, vis)[0]; if (id) { const ph = vis.get(id)!.phase; chips.set(ph, [...(chips.get(ph) ?? []), s]); } }
+  const picked = rows.find((s) => s.id === ship);
+  const mineIds = new Set(picked ? turnIds(picked, vis) : []);
   return (
     <div className="g-wf-page">
       <div className="g-now">
@@ -170,12 +181,18 @@ function Workflow({ mode, vis, hit, done, rows, sel, onOpen }: { mode: Mode; vis
           {LANES.map((l) => <div key={l.id} className={`g-ln lane-${l.id}`}>{l.label(mode)}</div>)}
           {PHASES.map((p, pi) => (
             <div key={p} className="g-row">
-              <div className="g-ph">{pi + 1}. {p}</div>
+              <div className="g-ph">
+                <span>{pi + 1}. {p}</span>
+                {chips.get(pi)?.map((s) => (
+                  <button key={s.id} className={`g-ship badge ${STATUS_TONE[s.status]} ${ship === s.id ? 'on' : ''}`} title={`${s.status} · 지금 내 할 일: ${MY_TURN[s.status].what}`}
+                    onClick={() => onShip(s.id, turnIds(s, vis)[0])}>{shipLabel(s)}</button>
+                ))}
+              </div>
               {LANES.map((l) => (
                 <div key={l.id} className="g-cell">
                   {[...vis.values()].filter((t) => t.lane === l.id && t.phase === pi).map((t) => (
                     <button key={t.id} data-id={t.id} onClick={() => onOpen(t.id)}
-                      className={`g-card ${isDec(t) ? 'dec' : `k-${t.kind}`} ${hit(t) ? '' : 'dim'} ${done[t.id] ? 'done' : ''} ${sel === t.id ? 'sel' : ''}`}>
+                      className={`g-card ${isDec(t) ? 'dec' : `k-${t.kind}`} ${hit(t) ? '' : 'dim'} ${done[t.id] ? 'done' : ''} ${sel === t.id ? 'sel' : ''} ${mineIds.has(t.id) ? 'mine' : ''}`}>
                       <span className="g-id">{t.id}{t.mailIn && ' ✉'}{done[t.id] && ' ✓'}</span>
                       <b>{isDec(t) ? '◇ ' : ''}{t.title}</b>
                       {t.branches && <span className="g-br">{t.branches.map((b) => <em key={b.label}>{b.label.split(':')[0]}</em>)}</span>}
@@ -188,7 +205,7 @@ function Workflow({ mode, vis, hit, done, rows, sel, onOpen }: { mode: Mode; vis
           ))}
         </div>
       </div>
-      <p className="muted small">시간은 위에서 아래로 흐릅니다. 화살표: 회색 = 같은 담당 안에서 이어지는 업무, <b className="hand-c">주황 = 담당이 바뀌는 업무 이관 지점</b>. 카드를 누르면 오른쪽에 상세 내용이 열립니다.</p>
+      <p className="muted small">단계 이름 아래 딱지 = 지금 그 단계에서 내 차례인 선적(진행 상태 기준). 딱지를 누르면 그 건의 내 할 일 카드가 굵은 테두리로 표시되고 첫 카드가 열립니다. 다시 누르면 해제.<br />시간은 위에서 아래로 흐릅니다. 화살표: 회색 = 같은 담당 안에서 이어지는 업무, <b className="hand-c">주황 = 담당이 바뀌는 업무 이관 지점</b>. 카드를 누르면 오른쪽에 상세 내용이 열립니다.</p>
     </div>
   );
 }
@@ -200,7 +217,7 @@ const Val = ({ t, k, v }: { t: Task; k: keyof Task; v?: string | string[] }) => 
   return Array.isArray(v) ? <>{est}<ul className="g-sub">{v.map((x) => <li key={x}>{x}</li>)}</ul></> : <>{v} {est}</>;
 };
 
-function Detail({ mode, vis, t, setSel, pre, done, toggle, onContact }: { mode: Mode; vis: Map<string, Task>; t: Task; setSel: (id: string | null) => void; pre: Map<string, string[]>; done: Record<string, boolean>; toggle: (id: string) => void; onContact: (cid?: number) => void }) {
+function Detail({ mode, vis, t, setSel, pre, done, toggle, onContact, ship, onShipClose }: { mode: Mode; vis: Map<string, Task>; t: Task; setSel: (id: string | null) => void; pre: Map<string, string[]>; done: Record<string, boolean>; toggle: (id: string) => void; onContact: (cid?: number) => void; ship?: Shipment; onShipClose: () => void }) {
   const link = (ids: string[]) => (ids.length ? <span className="g-links">{ids.map((id) => <a key={id} onClick={() => setSel(id)}><span className="g-id">{id}</span> {vis.get(id)!.title}</a>)}</span> : <span className="muted">없음</span>);
   const tpl = t.template ? TEMPLATES[t.template] : undefined;
   const rows: [string, React.ReactNode][] = [
@@ -237,6 +254,14 @@ function Detail({ mode, vis, t, setSel, pre, done, toggle, onContact }: { mode: 
         <span className="grow" />
         {!isDec(t) && <label className="g-donechk"><input type="checkbox" checked={!!done[t.id]} onChange={() => toggle(t.id)} /> 완료</label>}
       </div>
+      {ship && (
+        <div className="g-shipbox">
+          <div><b>{shipLabel(ship)}</b> <span className={`badge ${STATUS_TONE[ship.status]}`}>{ship.status}</span> <span className="muted small">{[ship.origin_country, ship.bl_awb_no].filter(Boolean).join(' · ')}</span>
+            <button className="mini" onClick={onShipClose} aria-label="선적 선택 해제">✕</button></div>
+          <div className="small">지금 내 할 일: {MY_TURN[ship.status]?.what ?? '없음'}</div>
+          <span className="g-links">{turnIds(ship, vis).map((id) => <a key={id} className={id === t.id ? 'on' : ''} onClick={() => setSel(id)}><span className="g-id">{id}</span> {vis.get(id)!.title}</a>)}</span>
+        </div>
+      )}
       <table className="g-table g-mtable"><tbody>{rows.map(([label, v]) => <tr key={label}><th>{label}</th><td>{v}</td></tr>)}</tbody></table>
       {tpl && (
         <details className="g-tpl" open>
