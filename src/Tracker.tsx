@@ -10,6 +10,7 @@ import { COLUMNS, LAST_STICKY, colVars, colWidth, exceptionName, stickyLeft } fr
 import { NewRow, loadDraft } from './NewRow';
 import { Volume } from './Volume';
 import { Guide } from './Guide';
+import { Freight } from './Freight';
 import type { Activity, Customs, ExceptionType, Shipment, ShipmentInput } from './types';
 import { SHIP_MODES, STATUSES } from './types';
 
@@ -20,7 +21,7 @@ interface Filters {
   etdFrom: string; etdTo: string; etaFrom: string; etaTo: string; delay: string; exc: string;
 }
 const NO_FILTER: Filters = { q: '', season: '', country: '', mode: '', status: '', type: '', etdFrom: '', etdTo: '', etaFrom: '', etaTo: '', delay: '', exc: '' };
-type View = 'main' | 'completed' | 'archived' | 'trashed' | 'activity' | 'volume' | 'guide';
+type View = 'main' | 'completed' | 'archived' | 'trashed' | 'activity' | 'volume' | 'guide' | 'freight';
 const DONE = '입고 완료';
 
 // 상태 변경 제안: 데이터를 보고 다음 단계를 제안만 한다 (자동 변경 없음)
@@ -310,7 +311,7 @@ export function Tracker({ name, onRename }: { name: string; onRename: () => void
     : conflict?.field === 'exception_id' ? ko('exception', ex.find((e) => e.id === v)?.name ?? String(v))
     : conflict ? ko(conflict.field, String(v)) : String(v));
 
-  const side = view === 'volume' || view === 'guide';   // 선적 목록 밖의 화면
+  const side = view === 'volume' || view === 'guide' || view === 'freight';   // 선적 목록 밖의 화면
   return (
     <div className={`app ${view === 'volume' ? 'vol' : ''}`}>
       <header className="top">
@@ -318,6 +319,7 @@ export function Tracker({ name, onRename }: { name: string; onRename: () => void
           <button className={!side ? 'on' : ''} onClick={() => { if (side) setView('main'); }}>선적관리</button>
           <button className={view === 'volume' ? 'on' : ''} onClick={() => setView('volume')}>물동량</button>
           <button className={view === 'guide' ? 'on' : ''} onClick={() => setView('guide')}>업무 가이드</button>
+          <button className={view === 'freight' ? 'on' : ''} onClick={() => setView('freight')}>운임 비교</button>
         </div>
         {!side && <nav>
           <a className={view === 'main' ? 'on' : ''} onClick={() => { setView('main'); setF(NO_FILTER); }}>진행 중</a>
@@ -358,7 +360,7 @@ export function Tracker({ name, onRename }: { name: string; onRename: () => void
         </div>
       )}
 
-      {view === 'volume' ? <Volume /> : view === 'guide' ? <Guide rows={[...mainRows, ...doneRows].filter((s) => !isCancelled(s))} customs={customs} /> : view === 'activity' ? (
+      {view === 'volume' ? <Volume /> : view === 'freight' ? <Freight name={name} online={online} /> : view === 'guide' ? <Guide rows={[...mainRows, ...doneRows].filter((s) => !isCancelled(s))} customs={customs} /> : view === 'activity' ? (
         <section className="activity-page">
           <ActivityList items={acts} onOpen={openShipment} />
           {moreActs && acts.length >= 200 && <button onClick={() => void loadMoreActs()}>더 보기</button>}

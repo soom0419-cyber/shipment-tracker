@@ -26,6 +26,8 @@ shipment-tracker/
 │  ├─ Activity.tsx   변경 이력 문구, Activity 목록, 알림(종)
 │  ├─ delay.ts       지연 판단 규칙 (자체 점검 포함)
 │  ├─ excel.ts       Excel 내보내기
+│  ├─ Freight.tsx    운임 비교 탭 (항공·해상 운임 원화 비교, 출발지별 단가표)
+│  ├─ freight.ts     운임 계산 규칙 (자체 점검 포함)
 │  ├─ columns.ts     컬럼 정의(순서·폭·고정)와 입력 검사
 │  ├─ api.ts         Supabase 연결과 조회·저장 함수
 │  └─ types.ts, styles.css, main.tsx

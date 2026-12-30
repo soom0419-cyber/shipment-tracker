@@ -544,3 +544,37 @@ button.g-ship.on { outline: 2px solid var(--accent); outline-offset: 1px; }
 .check-pair .mail .mini .lk-icon { filter: grayscale(1) brightness(0); }
 .check-pair .mail .mini.no-link { color: var(--text-3); border-color: var(--border, #ddd); border-style: solid; }
 .check-pair .mail .mini.no-link .lk-icon { filter: grayscale(1); opacity: .35; }
+
+/* ── 운임 비교 ── */
+.freight { padding: 12px 16px 28px; max-width: 1100px; margin: 0 auto; }
+.fr-head h2 { font-size: 18px; margin: 4px 0 12px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.fr-head h2 .small { font-weight: 400; }
+.fr-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
+.fr-card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: var(--bg); }
+.fr-card h3 { font-size: 14px; margin: 0 0 10px; }
+.fr-card h3 .small { font-weight: 400; margin-left: 6px; }
+.fr-row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin: 8px 0; }
+.fr-row label { display: grid; gap: 4px; font-size: 12px; color: var(--text-2); }
+.fr-row label input, .fr-row label select { width: 150px; }
+.fr-lines { width: 100%; border-collapse: collapse; }
+.fr-lines th { text-align: left; font-weight: 500; font-size: 12px; color: var(--text-2); padding: 4px 4px; }
+.fr-lines td { padding: 3px 4px; }
+.fr-lines input { width: 100%; text-align: right; }
+.fr-opts { margin-top: 10px; font-size: 13px; }
+.fr-opts summary { cursor: pointer; color: var(--text-2); }
+.fr-cargo { margin-bottom: 10px; }
+.fr-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fr-mode { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 4px; }
+.fr-mode span { font-size: 13px; color: var(--text-2); }
+.fr-mode b { font-size: 22px; }
+.fr-mode small { font-size: 11px; color: var(--text-2); }
+.fr-mode.win { border-color: var(--ok); box-shadow: inset 0 0 0 1px var(--ok); }
+.fr-mode.win b { color: var(--ok); }
+.fr-verdict { margin: 12px 0 0; font-size: 14px; }
+.fr-rates .fr-lines input { max-width: 140px; }
+@media (max-width: 760px) {
+  .freight { padding: 8px 0 24px; }
+  .fr-grid, .fr-modes { grid-template-columns: 1fr; }
+  .fr-row label input, .fr-row label select { width: 130px; }
+  .fr-lines th { font-size: 11px; }
+}

@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import type { Rate } from './freight';
 import type { Activity, Customs, EditableField, ExceptionType, Shipment, ShipmentInput, UpdateResult } from './types';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -95,4 +96,14 @@ export interface Contact { id: number; org: string; role: string; name: string; 
 export async function listContacts(): Promise<Contact[] | null> {
   const { data, error } = await sb.from('contacts').select('id,org,role,name,phone,email').order('sort');
   return error ? null : (data as Contact[]);
+}
+
+// ── 운임 비교 단가표 (017 실행 전이면 null) ──
+export async function listFreightRates(): Promise<Rate[] | null> {
+  const { data, error } = await sb.from('freight_rates').select('origin,air_usd_per_kg,sea_usd_per_cbm,sort,updated_by,updated_at').order('sort').order('origin');
+  return error ? null : (data as Rate[]).map((r) => ({ ...r, air_usd_per_kg: r.air_usd_per_kg == null ? null : Number(r.air_usd_per_kg), sea_usd_per_cbm: r.sea_usd_per_cbm == null ? null : Number(r.sea_usd_per_cbm) }));
+}
+
+export async function saveFreightRate(r: Pick<Rate, 'origin' | 'air_usd_per_kg' | 'sea_usd_per_cbm' | 'sort'>, actor: string): Promise<void> {
+  must(await sb.from('freight_rates').upsert({ ...r, updated_by: actor }, { onConflict: 'origin' }).select());
 }

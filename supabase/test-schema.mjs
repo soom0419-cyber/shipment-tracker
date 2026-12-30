@@ -18,7 +18,7 @@ await db.exec(`
 `);
 await db.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
 // 마이그레이션은 이미 적용된 DB에 다시 실행해도 안전해야 함
-for (const f of ['002_delay_stage.sql', '003_priority.sql', '004_status_steps.sql', '005_logistics_eta.sql', '006_inbound_schedule.sql', '007_logistics_auto.sql', '008_volume_schedule.sql', '009_container_mail_checks.sql', '010_sea_lcl.sql', '011_unipass_sync.sql', '012_courier.sql', '013_contacts.sql', '014_more_checks.sql', '015_check_links.sql', '016_booking_check.sql']) await db.exec(readFileSync(new URL(`./migrations/${f}`, import.meta.url), 'utf8'));
+for (const f of ['002_delay_stage.sql', '003_priority.sql', '004_status_steps.sql', '005_logistics_eta.sql', '006_inbound_schedule.sql', '007_logistics_auto.sql', '008_volume_schedule.sql', '009_container_mail_checks.sql', '010_sea_lcl.sql', '011_unipass_sync.sql', '012_courier.sql', '013_contacts.sql', '014_more_checks.sql', '015_check_links.sql', '016_booking_check.sql', '017_freight_rates.sql']) await db.exec(readFileSync(new URL(`./migrations/${f}`, import.meta.url), 'utf8'));
 await db.query(`select set_access_code('test-code-1234')`);
 
 const anonRpc = async (tok) => {
@@ -158,5 +158,19 @@ await db.query(`insert into contacts (org, role, name) values ('T', 't', 'n')`);
 assert.equal((await as('33333333-3333-3333-3333-333333333333', `select * from contacts`)).length, 0, '비팀원은 연락처 못 읽음');
 assert.equal((await as(U2, `select * from contacts`)).length, 1, '팀원은 연락처 읽음');
 await fails(U2, `insert into contacts (org, role, name) values ('x', 'x', 'x')`, [], /permission denied/);
+
+// 운임 단가표: 팀원만 읽고 고침, 비팀원·익명은 못 봄, 삭제 불가
+{
+  const U3 = '44444444-4444-4444-4444-444444444444';
+  assert.equal((await as(U3, `select * from freight_rates`)).length, 0, '비팀원은 단가 못 읽음');
+  await fails(U3, `insert into freight_rates (origin) values ('X')`, [], /row-level security/);
+  assert.equal((await as(U2, `select origin from freight_rates order by sort`)).map((r) => r.origin).join(','), '스리랑카,베트남');
+  const [u] = await as(U2, `update freight_rates set air_usd_per_kg = 3.5, sea_usd_per_cbm = 60, updated_by = '김구매' where origin = '스리랑카' returning *`);
+  assert.equal(Number(u.air_usd_per_kg), 3.5);
+  await as(U2, `insert into freight_rates (origin, sort, updated_by) values ('인도', 3, '김구매')`);
+  await fails(U2, `update freight_rates set sea_usd_per_cbm = -1 where origin = '베트남'`, [], /check constraint/);
+  await fails(U2, `delete from freight_rates where origin = '인도'`, [], /permission denied/);
+  await assert.rejects(async () => { await db.exec('reset role; set role anon;'); try { await db.query(`select * from freight_rates`); } finally { await db.exec('reset role'); } }, /permission denied/);
+}
 
 console.log('schema OK —', actions.length, 'activity rows verified');
