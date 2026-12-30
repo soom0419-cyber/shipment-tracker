@@ -259,7 +259,7 @@ export function Tracker({ name, onRename }: { name: string; onRename: () => void
   const doneRows = useMemo(() => rows.filter((s) => s.location === 'active' && s.status === DONE), [rows]);
   const archRows = useMemo(() => rows.filter((s) => s.location === 'archived'), [rows]);
   const trashRows = useMemo(() => rows.filter((s) => s.location === 'trashed'), [rows]);
-  const active = { main: mainRows, completed: doneRows, archived: archRows, trashed: trashRows, activity: [], volume: [], guide: [] }[view];
+  const active = { main: mainRows, completed: doneRows, archived: archRows, trashed: trashRows, activity: [], volume: [], guide: [], freight: [] }[view];
   const readOnly = view === 'archived' || view === 'trashed';   // 보관·삭제된 건은 복구 후 수정
   const isCancelled = useCallback((s: Shipment) => exceptionName(s, ex) === 'Cancelled', [ex]);
 
